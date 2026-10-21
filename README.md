@@ -4,9 +4,10 @@
 - `seg.hpp` — `SegTree<Info>`: point updates, range queries, tree binary search.
 - `lazy_seg.hpp` — `LazySegTree<Info, Tag>`: the above plus range updates.
 - `mint.hpp` — `mint<P>`: integers where every `+ - * /` is taken modulo the compile-time P.
+- `bits.hpp` — `Bits<N>`: fixed-size bit vector with word-wide `& | ^ ~ << >> - +` and popcount.
 - `mat.hpp` — `Mat<N>`: fixed-size N×N matrices, O(N³) product and binary exponentiation.
 - `snippets.cpp` — ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine(mul,add), set+add.
-- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp` — complete, runnable programs.
+- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp`, `example_bits.cpp` — complete, runnable programs.
 - `tests/` — stress tests (random ops vs a brute-force reference) and benchmarks.
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
@@ -311,3 +312,112 @@ Checked against an independent fast-doubling computation: F(10^18) = 209783453, 
   one, and 1) against an independent 128-bit reference, plus the power laws (`A^a · A^b = A^(a+b)`,
   `A^2a = (A^a)²`), the identity, transpose, and `Mat<3, long long>` for the generic element type.
 - `./bench_mat` — the table above and one `A.pow(10^18)` per size.
+
+## Bit vectors (bits.hpp)
+
+`Bits<N>` is a fixed-size bit vector of N bits, stored in 64-bit words. You pick N where you write the
+code; for a size that comes from the input use `Bits<MAX>` and touch only the first m bits. Every
+operator runs over whole words, so one `&` costs N/64 machine operations instead of N.
+
+```cpp
+Bits<1001> a, b;
+a.set(3);  a.reset(3);  a.flip(0);  if (a[3]) ...        // single bits
+a.count();  a.any();  a.none();  a.all();                // popcount and friends
+a | b;  a & b;  a ^ b;  ~a;  a << 3;  a >> 3;  a - b;  a + b;
+a |= b;  a &= b;  a ^= b;  a -= b;  a += b;  a <<= 1;    // in-place forms
+a.find_first();  a.find_next(i);  a.to_string();  a == b;
+```
+
+### Members
+- `a[i]`, `a.test(i)` — read one bit. *`[]` optional*
+- `a.set(i)`, `a.reset(i)`, `a.flip(i)` — write one bit; without an argument they act on all N bits.
+- `a.count()`, `a.any()`, `a.none()`, `a.all()` — popcount and predicates.
+- `| & ^ ~ << >>` and `-` / `+` — the last two propagate borrow and carry across words, which is the
+  operation `std::bitset` does not have. `| |= & &= ^ ^= -= += <<= >>=` all present.
+- `a.trim(m)` — keep only the first m bits (needed when `N` is larger than the vector you actually
+  use; the addition form below needs it after every step).
+- `a.find_first()`, `a.find_next(i)` — next set bit, or N if there is none. *optional*
+- `a.to_string()`, `a == b`, `a != b`, `Bits<N>(string)` — *optional*
+- `a.w[i]` — the raw words are public, for hand-written loops.
+
+`~`, `<<` and `>>` are masked to N bits, so `count()` is never fooled by stray high bits and
+`a << N` is empty. Bit indices are checked: an index outside `[0, N)` stops the program (`assert` with
+`-DNDEBUG` off, unconditional `abort()` otherwise), like the point operations of the segment trees.
+
+### What it is for: the bit-parallel LCS
+The classic use is LCS in O(nm/64). Keep one bit vector `S`; for each character of `a`
+(Allison–Dix, the formulation in the papers and in every CP library):
+
+```cpp
+Bits<MAXM> match[26], S;                       // match[c]: bit j set iff b[j] == c
+for (int j = 0; j < m; j++) match[b[j] - 'a'].set(j);
+for (char c : a) {
+    Bits<MAXM> X = match[c - 'a'] | S;
+    Bits<MAXM> Y = S << 1;  Y.set(0);
+    S = X & ~(X - Y);                          // needs the word-wide subtraction
+}
+cout << S.count();                             // the LCS length
+```
+
+There is a second published formulation (Crochemore et al., and Hyyrö's 4-operation version) that
+uses addition instead — the answer is `m - count(V)`:
+
+```cpp
+Bits<MAXM> V;  V.set();  V.trim(m);            // V starts as m ones
+for (char c : a) {
+    Bits<MAXM> U = V & match[c - 'a'];
+    V = (V + U) | (V - U);
+    V.trim(m);                                 // V + U carries out of bit m-1: cut it back
+}
+```
+
+The subtraction form masks itself (`X - Y` only ever produces bits below m), so `Bits<MAXM>` with
+`m < MAXM` is safe as is. The addition form is **not** self-masking: without `trim(m)` the carry out
+of bit `m-1` stays in the vector and inflates the popcount — that is a silent wrong answer, and it is
+the one pitfall worth remembering here.
+
+Measured here (`tests/bench_bits.cpp`, alphabet 4, best of 3, `-O2`, clang 21, M5):
+
+| n = m | plain O(nm) DP | sub form | add form | fused loop | `std::bitset` |
+|---|---|---|---|---|---|
+| 256 | 0.101 ms | **0.002 ms (41×)** | 0.002 ms (45×) | 0.002 ms (43×) | 0.287 ms |
+| 512 | 0.361 ms | **0.005 ms (77×)** | 0.004 ms (89×) | 0.005 ms (68×) | 1.169 ms |
+| 1000 | 1.079 ms | **0.011 ms (95×)** | 0.013 ms (82×) | 0.017 ms (64×) | 3.735 ms |
+| 100000 | not runnable (10¹⁰ cells) | 204 ms | 213 ms | **93 ms** | 24 945 ms |
+
+So: at contest sizes the operator version is already ~90× the DP, and `std::bitset` is 3–4× *worse*
+than the DP because it has no `-` and the subtraction has to be done bit by bit.
+
+The "fused loop" column is the reason the words are public. At n = 10⁵ one pass over memory beats
+four passes, so fusing all four operations into a single word loop is **2.2×** the operator version
+(93 vs 204 ms):
+
+```cpp
+constexpr int W = Bits<MAXN>::W;
+Bits<MAXN> R;
+unsigned long long borrow = 0, carry = 0;
+for (int i = 0; i < W; i++) {
+    unsigned long long v = V.w[i], u = v & M.w[i];          // U = V & match
+    unsigned long long s = v + u, p = s + carry;            // V + U
+    carry  = (ull)(s < v) | (ull)(p < s);
+    unsigned long long d = v - u, q = d - borrow;           // V - U
+    borrow = (ull)(d > v) | (ull)(q > d);
+    R.w[i] = p | q;
+}
+R.w[W - 1] &= Bits<MAXN>::LAST;  R.trim(m);  V = R;
+```
+
+At n ≈ 1000 (16 words) the fused version is *slower* (0.017 vs 0.011 ms): everything already fits in
+L1 and the extra registers only cost. Use it when the vector is long, not by default.
+
+Per operation at N = 100000 (1563 words, ~0.30 ns per word): `&` 462 · `|` 469 · `^` 472 · `~` 399 ·
+`<<1` 664 · `-` 941 · `count` 171 ns. The borrow is the compare form (`s = x - y; d = s - borrow;
+borrow = (x < y) | (s < borrow)`), measured 1.4× faster than `__builtin_sub_overflow` at 1563 words
+and 1.8× faster at 15625 words; `+` uses the mirror image.
+
+### Tests
+- `./stress_bits 20` — every operator against `std::bitset` (an independent implementation) for
+  N = 1, 2, 63, 64, 65, 127, 128, 130, 1000, 1024, 4096, `-` and `+` against a bit-serial reference,
+  `trim` against a scan, the bit accessors and the two find functions against scans, and all three LCS
+  formulations (sub, add, fused) against a plain DP.
+- `./bench_bits` — the tables above.
