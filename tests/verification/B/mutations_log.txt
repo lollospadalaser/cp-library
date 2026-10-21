@@ -1,0 +1,14 @@
+CAUGHT   S1_offbyone_l_mid (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_seg.cpp:165) max_right l=1 X=0 mode<= got 2 exp 1 (sum n=3)
+CAUGHT   S2_minleft_res (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_seg.cpp:440) n1 min_left first-elem-false
+CAUGHT   S3_minleft_order (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_seg.cpp:195) min_left r=2 X=0 got 1 exp 2 (sum n=2)
+CAUGHT   S4_maxright_acc_order (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_seg.cpp:341) str lex max_right l=0 T='bb' got 3 exp 2 (n=3)
+CAUGHT   S5_query_split (exit=134): /Users/lollo/.hermes/cache/scratch/verify_segtree/B/mut/seg.hpp:62:38: runtime error: left shift of negative value -1073741824
+CAUGHT   L1_compose_order (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_lazy.cpp:123) burst-det it=0 op=0: get(0) mismatch
+CAUGHT   L2_push_no_reset (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_lazy.cpp:123) allranges it=2 op=2: get(1) mismatch
+CAUGHT   L3_maxright_missing_push (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_lazy.cpp:666) fuzz max_right n=64 l=4 X=223
+CAUGHT   L4_minleft_acc_order (exit=1): FAIL(/Users/lollo/.hermes/cache/scratch/verify_segtree/B/exhaustive_lazy.cpp:421) str it=46 op=13 min_left r=2 K=1
+CAUGHT   L5_update_bound (exit=134): /Users/lollo/.hermes/cache/scratch/verify_segtree/B/mut/lazy_seg.hpp:89:33: runtime error: left shift of negative value -1073741824
+/Users/lollo/Desktop/Programmi/C++/libraries/seg.hpp: OK
+/Users/lollo/Desktop/Programmi/C++/libraries/lazy_seg.hpp: OK
+EQUIVALENT-MUTANT S6_minleft_partial (exit=0): `R > mid` -> `R >= mid` is provably behavior-identical: when R==mid the extra right-child call immediately hits the `nl > R` guard and returns; not a test blind spot
+CAUGHT   L6_maxright_partial (exit=1): FAIL(exhaustive_lazy.cpp:543) allranges max_right n=3 l=1 X=0

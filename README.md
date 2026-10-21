@@ -1,0 +1,313 @@
+# CP library — contest edition (full reference)
+
+**Files**
+- `seg.hpp` — `SegTree<Info>`: point updates, range queries, tree binary search.
+- `lazy_seg.hpp` — `LazySegTree<Info, Tag>`: the above plus range updates.
+- `mint.hpp` — `mint<P>`: integers where every `+ - * /` is taken modulo the compile-time P.
+- `mat.hpp` — `Mat<N>`: fixed-size N×N matrices, O(N³) product and binary exponentiation.
+- `snippets.cpp` — ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine(mul,add), set+add.
+- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp` — complete, runnable programs.
+- `tests/` — stress tests (random ops vs a brute-force reference) and benchmarks.
+
+**Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
+`-I <this folder>`), or paste the file contents into your contest file. C++17 or later.
+
+## Segment tree (seg.hpp, lazy_seg.hpp)
+
+### The idea
+The tree holds your array `a[0..n-1]`. Each node covers a range of positions and stores an
+`Info` = the "summary" of that range (its sum, its min, ...). You never write tree code:
+you fill in a few small functions and the tree calls them.
+Everything is 0-based **half-open `[l, r)`** — l included, r excluded — in *every* function,
+`map` included.
+
+### The functions YOU write
+
+#### `Info::e()` — summary of an empty range
+The neutral value; `prod(l, l)` returns it, and it fills unused tree slots.
+- sum → `{0}` · min → `{+INF}` · max → `{−INF}` · gcd → `{0}` · concat → `{""}`
+
+#### `Info::operator+(const Info& o)` — merge two adjacent ranges
+`summary(left) + summary(right)`.
+- sum → `{s + o.s}` · min → `{min(m, o.m)}` · concat → `{s + o.s}` (order matters)
+Associative; commutativity NOT required (the left range is the left operand).
+
+#### `Tag::id()` — the do-nothing update
+- add → `{0}` · multiply → `{1}` · set+add → `{has = false}`
+
+#### `Tag::compose(const Tag& f, const Tag& g)` — combine two pending updates
+Returns the single tag that means **"apply g first, then f"**. Needed when a new update
+lands on a node that already has a pending one.
+- add: `{f.a + g.a}`
+- affine `{m,a}`: `{f.m * g.m, f.m * g.a + f.a}`
+- set+add: `if (f.has) return {true, f.v, f.a}; else return {g.has, g.v, g.a + f.a};`
+(For commuting updates like add or multiply this is trivial; set makes the order matter.)
+
+#### `Info::map(const Tag& f, const Info& x, int l, int r)` — apply a pending update to a summary
+`x` is the summary of a node covering `a[l..r)` (half-open, so the node has `r - l` elements).
+- "add c": sum → `x.s + c * (r - l)` · min → `x.m + c`
+- "multiply k": sum → `x.s * k`
+- "set v": sum → `v * (r - l)`
+The tree calls `map` when an update covers a whole node (instead of touching its elements),
+and when pushing pending updates down to the children.
+
+### Tree methods
+
+**Building**
+- `SegTree(const vector<Info>& a)` / `LazySegTree(const vector<Info>& a)` — build from your array. O(n). *required*
+- `SegTree(int n)` / `LazySegTree(int n)` — n elements, all `e()`; fill later with `set`. O(n). *optional*
+
+**Queries**
+- `prod(l, r)` — summary of `a[l..r)`; `e()` when the range is empty. Endpoints are clamped to
+  `[0, n]` first, so `l > r`, `l < 0` or `r > n` are all safe (an empty result). O(log n). *required*
+- `get(p)` — `a[p]`. O(log n). *optional*
+- `all_prod()` — summary of the whole array (same as `t[1]`). O(1). *optional*
+
+**Updates**
+- `set(p, x)` — `a[p] = x`. O(log n). *optional*
+- `apply(l, r, f)` — apply tag `f` to every element of `[l, r)`; clamped like `prod`, and an empty
+  range is a no-op. O(log n). *lazy only, required*
+- `apply(p, f)` — same for a single element. O(log n). *lazy only, optional*
+
+**Tree binary search** (predicate rules below)
+- `max_right(l, f)` — largest `r` with `f(prod(l, r))` true: "first position where the predicate stops holding"; `n` if it never fails. O(log n). *optional*
+- `min_left(r, f)` — mirror: smallest `l` with `f(prod(l, r))` true. O(log n). *optional*
+
+**Internals** (the machinery — you don't touch these):
+- `app(i, l, r, f)` — apply tag `f` to node `i`'s summary and merge `f` into node `i`'s pending tag.
+- `push(i, l, r)` — send node `i`'s pending tag to its two children and reset it.
+- `update(...)` — the recursive range-apply.
+- `t` = node summaries · `z` = pending tags · `n` = size.
+
+Members marked *optional* can be deleted if a problem doesn't use them.
+
+### Predicates for max_right / min_left
+- no side effects; `f(Info::e()) == true`;
+- monotone in the direction the range grows (`max_right` grows to the right, `min_left`
+  to the left): once `f` becomes false it must stay false.
+  - OK: "prefix sum < X" with non-negative values.
+  - NOT OK: "prefix sum < X" with negatives; lexicographic "s <= T" for `min_left`.
+Example — first index where the prefix sum reaches X:
+```cpp
+int r2 = st.max_right(l, [&](SumInfo x) { return x.s < X; });
+```
+
+### Conventions
+- everything is 0-based half-open: `get(0)` is the first element, `prod(2, 5)` covers
+  positions 2, 3, 4, `prod(0, n)` is the whole array; `map` gets half-open bounds too,
+  so a node has `r - l` elements;
+- only the internal node array is 1-indexed (`t[1]` = root, children `2i` / `2i+1`);
+  the public API is never 1-indexed.
+- ranges are clamped, not trusted: `prod`/`apply` clamp both endpoints to `[0, n]` and return `e()`
+  (or do nothing) when the range ends up empty, so `prod(5, 2)`, `prod(10, 12)` and `prod(-3, 2)`
+  are all safe. `max_right(l, f)` clamps `l`, `min_left(r, f)` clamps `r`.
+- point indices are not clamped or tolerated: `set(p)`, `get(p)`, `apply(p)` stop the program in every
+  build — an `assert` with the function name and line in normal builds, and an unconditional `abort()`
+  even with `-DNDEBUG` — because there is no correct answer for a position that does not exist.
+  (Before this they silently read or wrote the wrong element.)
+- `prod(l, l)` = `e()`;  n >= 1.
+
+### The rules (all the tree needs to be correct)
+- `+` associative; `e()` neutral (`x + e() == x`);
+- `map(id(), x, l, r) == x`;
+- `map(f, map(g, x, l, r), l, r) == map(compose(f, g), x, l, r)`;
+- `map(f, x + y, l1, r3) == map(f, x, l1, r2) + map(f, y, r2, r3)`.
+
+### Full example: range add + range sum (Luogu P3372)
+```cpp
+struct AddTag { long long a = 0;
+    static AddTag id() { return {}; }
+    static AddTag compose(const AddTag& f, const AddTag& g) { return {f.a + g.a}; } };
+struct SumInfo { long long s = 0;
+    static SumInfo e() { return {}; }
+    SumInfo operator+(const SumInfo& o) const { return {s + o.s}; }
+    static SumInfo map(const AddTag& f, const SumInfo& x, int l, int r) { return {x.s + f.a * (r - l)}; } };
+
+int main() {
+    ios_base::sync_with_stdio(false); cin.tie(0);
+    int n, q; cin >> n >> q;
+    vector<SumInfo> a(n);
+    for (auto& x : a) cin >> x.s;
+    LazySegTree<SumInfo, AddTag> st(a);
+    while (q--) {
+        int op, l, r; cin >> op >> l >> r; --l;
+        if (op == 1) { long long c; cin >> c; st.apply(l, r, {c}); }
+        else cout << st.prod(l, r).s << '\n';
+    }
+}
+```
+
+### Example: point additions + range max (plain tree)
+`example_max.cpp` in this folder is a complete, runnable program. The essentials:
+
+```cpp
+struct MaxInfo {
+    long long m = (long long)-4e18;                        // -INF
+    static MaxInfo e() { return {(long long)-4e18}; }      // identity of max: max(-INF, x) = x
+    MaxInfo operator+(const MaxInfo& o) const { return {std::max(m, o.m)}; }   // merge = max
+};
+
+vector<MaxInfo> a(n);
+for (auto& x : a) cin >> x.m;
+SegTree<MaxInfo> seg(a);
+
+seg.set(p, {seg.get(p).m + x});     // "a[p] += x": read, add, write back
+seg.prod(l, r).m;                   // max of a[l..r)
+```
+
+A point addition has no dedicated method on the plain tree — it's `set(p, {get(p).m + x})`.
+(With the lazy tree, the same is simply `st.apply(p, {x})`, since the tag does the adding.)
+
+### Ready-made pairs
+`sum+add`, `min+add`, `max+add`, `affine(mul,add)`, `set+add` — all in `snippets.cpp`.
+Run its self-check with `clang++ -std=c++17 -DSNIPPETS_SELFTEST snippets.cpp -o s && ./s`.
+The trees themselves are fuzzed against a brute-force array in `tests/` (`./stress_lazy 20` for a heavy run).
+`tests/stress_edges.cpp` sweeps every `(l, r)` pair, including empty ranges and endpoints outside the
+array, over n = 1..9 for both structures (52,278 checks, sanitized and -O2).
+
+## Modular integers (mint.hpp)
+
+`mint<P>` behaves like a normal integer, except that **every** `+ - * /` is taken modulo `P`
+automatically: you never write `% P`, you never overflow, and `a / b` means "multiply by the
+modular inverse of `b`". `P` is a compile-time constant — the default is 1e9+7, and you pick it
+where you write the code.
+
+```cpp
+using Z = mint<>;               // the default P = 1000000007
+using Z = mint<998244353>;      // any other constant
+```
+
+Then just write arithmetic:
+```cpp
+Z a = 5, b = 3;
+a = a * b / (a + b) - 7;        // every step is taken mod P
+```
+Assigning an `int`/`long long` (negative, or far above `P`) is fine, `cin >> a` and `cout << a`
+work, `a == b` compares residues, and `a.pow(e)` / `a.inv()` are there for exponents and inverses.
+
+### One modulus, chosen at compile time
+`P` is part of the type, and that is exactly what makes the arithmetic fast: the compiler turns
+`% P` into a multiply and a shift (2.47 ns per multiply, against 3.64 ns for a plain 64-bit `%`
+whose modulus is only known at runtime). A runtime-modulus variant was built and measured too, and
+then removed on request: 15% slower per multiply, plus a 128-bit reduction and global mutable
+state. So a modulus that arrives in the input is not supported here — ask if a problem needs it.
+
+### Members
+- `Z(v)` — build from `int`/`long long`; negatives and out-of-range values are normalized. *required*
+- `a.val()`, `(int)a` — the residue in `[0, P)`. `(int)a` is explicit. *optional*
+- `Z::raw(v)` — no normalization, `v` must already be in `[0, P)`. *optional*
+- `Z::mod()` — the modulus. *optional*
+- `a.pow(e)` — `e >= 0`; a negative `e` gives the inverse power. O(log e). *optional*
+- `a.inv()` — modular inverse. O(log P). *optional*
+- `+= -= *= /= -a ==  !=` and the binary `+ - * /`. *required*
+- `cin >> a`, `cout << a`. *optional*
+
+### Rules and limits
+- `1 <= P <= 2^31 - 1`, enforced at compile time. The ceiling is real: `+` and `-` keep residues
+  below `2P`, which has to fit in 32 bits. 1e9+7, 998244353, 999999937, 2147483647 are all fine.
+- Everything is `constexpr`, so `constexpr mint<7> x = 3;` and `static_assert` on it work.
+- `inv()` and `/` need `gcd(b, P) == 1` — guaranteed when `P` is prime, and fine for composite `P`
+  as long as `b` is coprime to it. The inverse is extended Euclid: no primality test, no
+  Fermat-only trap, and it is the faster of the two here (see the table). `b.inv()` with
+  `gcd(b, P) != 1` trips an `assert` (with `-DNDEBUG` it silently returns garbage — never divide
+  by a non-invertible value).
+- Plain 64-bit arithmetic only: no `__int128`, so it compiles with every C++17 compiler, including
+  the old 32-bit ones on Codeforces.
+- `mint<1>` is legal: everything is 0.
+- Plain `int` arithmetic is not delayed: `mint<7>(1 / 3)` is `mint<7>(0)`, so write
+  `mint<7>(1) / 3`. Same for `mint<11>(a * b)` with two `int`s — write `Z(a) * b`.
+- Assigning from `long long` always works (`Z(1e18)`, `Z(-1e18)`), including `INT64_MIN`.
+
+### Speed
+Measured on this Mac (clang++ -O2, arm64; reproduce with `tests/bench_mod.cpp`):
+
+| operation | `mint<1000000007>` | plain `u64 % mod` |
+|---|---|---|
+| add | 0.72 ns | — |
+| sub | 0.71 ns | — |
+| mul | 2.47 ns | 3.64 ns |
+| `/` (one inverse) | 52 ns | — |
+
+A contest-sized mix (2e6 multiplies + 2e5 inverses) costs 15 ms — never your bottleneck. The inverse
+is extended Euclid because it measured faster than Fermat's little theorem on this machine (52 ns vs
+61 ns) and it also works for composite moduli. Montgomery multiplication was measured too (1.98 ns
+per multiply) but needs a conversion in and out of Montgomery form (2.8 ns each) plus one extra
+inverse at setup, so it is not shipped.
+
+### Example: binomial coefficients
+```cpp
+using Z = mint<>;
+vector<Z> fac(n + 1), ifac(n + 1);
+fac[0] = 1;
+for (int i = 1; i <= n; i++) fac[i] = fac[i - 1] * i;
+ifac[n] = fac[n].inv();                        // one inverse, then walk back down
+for (int i = n; i > 0; i--) ifac[i - 1] = ifac[i] * i;
+auto C = [&](int a, int b) { return (b < 0 || b > a) ? Z(0) : fac[a] * ifac[b] * ifac[a - b]; };
+```
+
+`example_mod.cpp` in this folder is a complete, runnable program built this way.
+
+### Tests
+- `./stress_mod 20` — random op sequences on 11 compile-time moduli, from 1 up to 2147483647, prime
+  and composite, checked against an independent 128-bit reference: `+ - * / pow inv -a ==` including
+  `inv == pow(-1)`, constructor normalization of extreme inputs (`INT64_MIN`, ±3e9), `cin`/`cout`
+  round trips, and inversion against brute force for small moduli. Scale 20 is the heavy run.
+- `./bench_mod` — the table above.
+
+## Matrices (mat.hpp)
+
+`Mat<N>` is a fixed-size N×N matrix with O(N³) multiplication and binary exponentiation. You pick the
+size once, where you write it.
+
+```cpp
+Mat<2> F;                                      // 2x2, elements are mint<> (mod 1e9+7)
+F[0][0] = F[0][1] = F[1][0] = 1;
+cout << F.pow(n)[0][1];                        // F^n in O(N^3 log n)
+Mat<2> A = Mat<2>::id();                       // identity
+A = A * B;   A *= B;   A = B.tran();   A = A + B;
+Mat<3, mint<998244353>> G;                     // any size, any modular type
+Mat<3, long long> H;                           // or any other element type
+```
+
+### Members
+- `m[i][j]` — the elements; `a[i][j]` always works, `m[i][j]` needs the optional `operator[]`.
+- `Mat<N>::id()` — the identity matrix. *required*
+- `A * B`, `A *= B` — matrix product, O(N³). *required*
+- `A.pow(e)` — `A^e` by binary exponentiation; `A.pow(0)` is the identity. O(N³ log e). *required*
+- `A + B`, `A - B`, `A.tran()` — *optional*
+
+### Why the size is a template parameter
+Measured on this machine (clang++ -O2, arm64; reproduce with `tests/bench_mat.cpp`), nanoseconds per
+matrix multiply:
+
+| N | `Mat<N>` | runtime-size `vector<Z>` | same, reusing the output |
+|---|---|---|---|
+| 2 | 3.4 | 14.3 | 9.4 |
+| 3 | 12.0 | 26.1 | 17.1 |
+| 4 | 23.3 | 38.8 | 34.8 |
+| 8 | 189 | 218 | 256 |
+| 16 | 1596 | 1551 | 2098 |
+
+A compile-time size is 4× faster than a runtime-sized matrix at N=2, 2.2× at N=3 and still faster at
+N=8; the two only meet around N=16, which is not a size you exponentiate by hand. So the header ships
+the fixed-size version only — it is also the shortest. If a size really does come from the input, use
+`Mat<MAX>` and touch only the first n rows and columns.
+
+Also measured: hand-unrolling the 2×2 case gains nothing over what the compiler already emits, so it
+is not worth the code. (An earlier version of this note claimed that `Z a[MAX][MAX]` used with a
+runtime n was 8× slower at 2×2 because the row stride is MAX. That was wrong and does not reproduce:
+the slowdown came from zero-initialising the whole MAX×MAX storage on every multiply, not from the
+stride.)
+
+### Example: Fibonacci in O(log n) (`example_mat.cpp`)
+```cpp
+Mat<2> F;  F[0][0] = 1, F[0][1] = 1, F[1][0] = 1;
+cout << F.pow(n - 1)[0][0];                    // F(n) mod 1e9+7, n up to 1e18, 0.32 us per query
+```
+Checked against an independent fast-doubling computation: F(10^18) = 209783453, F(100) = 687995182.
+
+### Tests
+- `./stress_mat 20` — random op sequences for N = 1..8 over four moduli (1e9+7, 998244353, a composite
+  one, and 1) against an independent 128-bit reference, plus the power laws (`A^a · A^b = A^(a+b)`,
+  `A^2a = (A^a)²`), the identity, transpose, and `Mat<3, long long>` for the generic element type.
+- `./bench_mat` — the table above and one `A.pow(10^18)` per size.

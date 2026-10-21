@@ -1,0 +1,63 @@
+# verify_segtree/B — final summary (seg.hpp, lazy_seg.hpp adversarial verification)
+
+VERDICT: no bugs found. Both headers passed everything below under
+clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra.
+Headers were never modified (sha256 before == after run_all.sh):
+  seg.hpp      063a4a227682a6e2207728d439a3ad3f723cf281a5be1060a2684e4b93f4c1bc
+  lazy_seg.hpp 97d6d7c6250a02cf8142ddb75a7e3ce43a65958efb6927f82d7f4c4b5e18e538
+
+Reproduce everything:  ./run_all.sh   (raw output -> run_all_log.txt)
+
+## Results (counts)
+- exhaustive_seg  : 713,841 checks, ALL OK
+    n=1..16: ALL (l,r) prod/get/set, ALL l x X-grid max_right, ALL r x X-grid
+    min_left, for Info families: sum, min, gcd, non-commutative strings
+    (leading-run / trailing-run / lex / rev-lex predicates); e()-filled ctor
+    cross-checked; n=1 corner; contract double-checks on returned r/l.
+    Plus random search grid vs brute for 27 sizes up to n=1000.
+- exhaustive_lazy : 8,985,987 checks, ALL OK
+    n=1..16 mixed apply/set/get/search sequences, 4 algebras (add/sum,
+    add/min with negatives, affine with NON-commutative compose, strings+unit
+    tag); EVERY element re-read via get(i) + all_prod + prods after EVERY op.
+    Plus: systematic all-(l,r) apply grid + full (l,X) search grid with tags
+    pending; directed apply/set storms; tag-accumulation bursts (multiple
+    applies with no reads in between - the only way compose order is
+    observable); large-n fuzz n in {17..300}, 3000 ops per size.
+- assert probes   : 23/23 cases abort (exit 134) with the documented assert
+    (bad l/r/p, l>r, r>n, l<0, n=0, empty vector ctor, f(e())==false).
+- large_n_probe   : n=100,000 OK (prod vs prefix sums, searches vs linear
+    scan, lazy applies vs rebuilt prefix sums).
+- index bound     : instrumented copies (gen_instrumented.py), n=1..600 random
+    ops: max node index touched never >= 4n+5. Worst 1985/2117 (93.8% of
+    capacity) at n=528; largest absolute 2033 (n=576, cap 2309).
+- mutation battery: 12 planted mutants in COPIES -> 11/11 behavior-changing
+    mutants CAUGHT, 0 missed; 1 provably equivalent mutant:
+      seg  : l<=mid -> l<mid in max_right; min_left res=nl+1 -> nl; min_left
+             descent order; max_right acc order; query qr<=mid -> qr<mid
+      lazy : compose(f,lz)->compose(lz,f); push missing lz reset; missing push
+             in max_right descent; min_left acc order; update qr>mid -> qr>=mid;
+             max_right partial l<=mid -> l<mid
+      equiv: min_left partial R>mid -> R>=mid (R==mid makes the extra call hit
+             the nl>R guard and return immediately).
+- reference tests : libraries/tests/stress_seg.cpp + stress_lazy.cpp pass (-O2)
+    as an independent cross-check.
+- Development note: the only aborts ever seen came from MY OWN harness bugs
+    (predicates violating f(Info::e())==true) and were caught by the headers'
+    own assert before any wrong result was produced - evidence asserts are live.
+
+## Review notes (line-by-line)
+- Every index use checked: children 2i / 2i|1, mid=(l+r)>>1, inclusive<->half-
+  open conversions (query(...,l,r-1)), leaf-failure results res=nl (max_right)
+  and res=nl+1 (min_left), descent guards (nr<l, nl>R). No off-by-one found;
+  all confirmed by exhaustive grids + mutations + instrumentation.
+- max_right acc order acc+t[i] and min_left t[i]+acc are correct (verified via
+  non-commutative string predicates; swapped-order mutations caught).
+- Lazy invariants: t[i] is always the TRUE aggregate of its range;
+  map(lz[i], t[2i]+t[2i+1]) == t[i] is maintained by push/apply_node/pull, so
+  all_prod()==t[1] is correct even with pending tags (checked pre-push in
+  bursts). Leaf lz is never read (push returns at l==r) - benign.
+- Suspicious but untriggered: (a) int overflow of 4*n+5 and (l+r) needs
+  n >~ 2^29 (multi-GB vector) - unreachable, never triggered; (b)
+  assert(f(Info::e())) runs even for max_right(n,f)/min_left(0,f) before the
+  early return (contract-consistent); (c) lazy searches are non-const because
+  they push - intentional API asymmetry vs SegTree.

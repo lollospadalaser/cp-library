@@ -1,0 +1,23 @@
+case=0 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function prod, file seg.hpp, line 93.
+case=1 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function prod, file seg.hpp, line 93.
+case=2 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function prod, file seg.hpp, line 93.
+case=3 exit=134 :: Assertion failed: (0 <= p && p < n), function set, file seg.hpp, line 83.
+case=4 exit=134 :: Assertion failed: (0 <= p && p < n), function set, file seg.hpp, line 83.
+case=5 exit=134 :: Assertion failed: (0 <= p && p < n), function get, file seg.hpp, line 88.
+case=6 exit=134 :: Assertion failed: (0 <= l && l <= n), function max_right, file seg.hpp, line 101.
+case=7 exit=134 :: Assertion failed: (0 <= r && r <= n), function min_left, file seg.hpp, line 130.
+case=8 exit=134 :: Assertion failed: (f(Info::e())), function max_right, file seg.hpp, line 102.
+case=9 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function prod, file lazy_seg.hpp, line 141.
+case=10 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function prod, file lazy_seg.hpp, line 141.
+case=11 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function apply, file lazy_seg.hpp, line 152.
+case=12 exit=134 :: Assertion failed: (0 <= l && l <= r && r <= n), function apply, file lazy_seg.hpp, line 152.
+case=13 exit=134 :: Assertion failed: (0 <= p && p < n), function apply, file lazy_seg.hpp, line 147.
+case=14 exit=134 :: Assertion failed: (0 <= p && p < n), function set, file lazy_seg.hpp, line 131.
+case=15 exit=134 :: Assertion failed: (0 <= p && p < n), function get, file lazy_seg.hpp, line 136.
+case=16 exit=134 :: Assertion failed: (0 <= l && l <= n), function max_right, file lazy_seg.hpp, line 160.
+case=17 exit=134 :: Assertion failed: (0 <= r && r <= n), function min_left, file lazy_seg.hpp, line 191.
+case=18 exit=134 :: Assertion failed: (f(Info::e())), function max_right, file lazy_seg.hpp, line 161.
+case=19 exit=134 :: Assertion failed: (n >= 1), function SegTree, file seg.hpp, line 69.
+case=20 exit=134 :: Assertion failed: (n >= 1), function LazySegTree, file lazy_seg.hpp, line 115.
+case=21 exit=134 :: Assertion failed: (n >= 1), function SegTree, file seg.hpp, line 74.
+case=22 exit=134 :: Assertion failed: (n >= 1), function LazySegTree, file lazy_seg.hpp, line 121.

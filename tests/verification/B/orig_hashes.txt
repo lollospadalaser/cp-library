@@ -1,0 +1,2 @@
+063a4a227682a6e2207728d439a3ad3f723cf281a5be1060a2684e4b93f4c1bc  /Users/lollo/Desktop/Programmi/C++/libraries/seg.hpp
+97d6d7c6250a02cf8142ddb75a7e3ce43a65958efb6927f82d7f4c4b5e18e538  /Users/lollo/Desktop/Programmi/C++/libraries/lazy_seg.hpp
