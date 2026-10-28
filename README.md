@@ -7,7 +7,9 @@
 - `bits.hpp` — `Bits<N>`: fixed-size bit vector with word-wide `& | ^ ~ << >> - +` and popcount.
 - `mat.hpp` — `Mat<N>`: fixed-size N×N matrices, O(N³) product and binary exponentiation.
 - `snippets.cpp` — ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine(mul,add), set+add.
-- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp`, `example_bits.cpp` — complete, runnable programs.
+- `conv.hpp` — `conv`: convolution (polynomial multiplication) modulo a friendly prime, radix-4 NTT.
+- `conv3.hpp` — `conv_arb` / `conv_ll`: any prime (1e9+7 included) via three NTTs + CRT, and exact integers.
+- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp`, `example_bits.cpp`, `example_conv.cpp` — complete, runnable programs.
 - `tests/` — stress tests (random ops vs a brute-force reference) and benchmarks.
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
@@ -421,3 +423,91 @@ and 1.8× faster at 15625 words; `+` uses the mirror image.
   `trim` against a scan, the bit accessors and the two find functions against scans, and all three LCS
   formulations (sub, add, fused) against a plain DP.
 - `./bench_bits` — the tables above.
+
+## Convolution (conv.hpp, conv3.hpp)
+
+`conv(a, b)` multiplies two polynomials: `c_k = sum_j a_j * b_{k-j}`. Naive is O(nm); the NTT does it
+in O(n log n) in exact modular arithmetic.
+
+```cpp
+vector<mint<998244353>> a(n), b(m);  auto c = conv(a, b);           // c.size() == n + m - 1
+auto c = conv(vector<int>{1, 2, 3}, vector<int>{4, 5}, 998244353);  // 4 13 22 15
+auto c = conv_arb(a, b, 1000000007);                                // any prime modulus
+auto d = conv_ll(x, y);                                             // exact integers, no modulus
+```
+
+### When the transform exists
+The NTT needs a primitive `2^k`-th root of unity, so `p - 1` must be divisible by `2^k` with
+`2^k >= |a| + |b| - 1`:
+
+| modulus | p − 1 | largest transform |
+|---|---|---|
+| 998244353 | 119 · 2²³ | 2²³ = 8 388 608 |
+| 167772161 | 5 · 2²⁵ | 2²⁵ |
+| 469762049 | 7 · 2²⁶ | 2²⁶ |
+| 1004535809 | 479 · 2²¹ | 2²¹ |
+| 754974721 | 45 · 2²⁴ | 2²⁴ |
+| **1000000007** | 2 · 500000003 | **2 — impossible** |
+
+For a hostile modulus, `conv3.hpp` runs the transform three times under 998244353, 167772161 and
+469762049 and rebuilds every coefficient with CRT. Three times the work, no assumptions.
+
+### Members
+- `conv(a, b, mod)` — `vector<int>`, friendly prime. Inputs are reduced for you, negatives included.
+  The five primes above take a compile-time fast path; any other prime with `2^20 | mod - 1` works
+  through a runtime fallback (slower, see below).
+- `conv<mint<P>>(a, b)` — the same for `vector<mint<P>>`; `P` is baked in, so this is the fast path.
+- `conv_arb(a, b, mod)` — `vector<int>`, any prime `mod <= 2e9`, friendly or not.
+- `conv_ll(a, b)` — `vector<long long>`, the exact convolution. Every coefficient must fit in a
+  `long long` (it asserts otherwise), so this is for digit arrays and small coefficients, not for
+  `min(n,m) = 10^5` with values near 10^9.
+- `conv_raw<MOD>(a, b)` — the bare transform pair on `vector<u32>`, if you want to reuse it.
+- Below `min(|a|,|b|) <= 60` everything falls back to O(nm), which is where the transform stops
+  paying for itself (measured: 1.7 µs at n = m = 60, no cliff at the cutoff).
+
+### Measured
+`tests/bench_conv.cpp`, best of 3, `-O2`, clang 21, M5 — convolution of two length-n arrays:
+
+| n | `conv` (radix-4) | radix-2 + twiddle table | speedup |
+|---|---|---|---|
+| 1 024 | 0.065 ms | 0.101 ms | 1.55× |
+| 8 192 | 0.503 ms | 0.822 ms | 1.63× |
+| 65 536 | 3.16 ms | 4.69 ms | 1.48× |
+| 262 144 | 11.4 ms | 19.4 ms | 1.71× |
+| 1 048 576 | 49.2 ms | 92.8 ms | 1.89× |
+
+And the other paths at 2¹⁸ (`conv_arb` = 3 NTTs + CRT, `conv_ll` = the same with exact output):
+
+| path | 2¹⁶ | 2¹⁷ | 2¹⁸ |
+|---|---|---|---|
+| `conv` (friendly) | 2.6 ms | 4.3 ms | 11.4 ms |
+| `conv_arb(1e9+7)` | 10.6 ms (4.1×) | 17.9 ms (4.2×) | 45.7 ms (4.0×) |
+| `conv_ll` | 9.8 ms (3.8×) | 16.3 ms (3.8×) | 41.9 ms (3.7×) |
+
+**The modulus must be a template parameter to go fast.** The same butterfly with a runtime modulus
+measures 64.5 ms at n = 2²⁰ against 38.9 ms with the modulus baked in — 1.7×, entirely from `% mod`
+becoming a multiply-shift instead of a hardware division. That is why `conv_raw` is templated and why
+`conv(a, b, mod)` switches on the five common primes: a runtime modulus is supported, but you pay for
+it.
+
+### Why not an FFT
+Because it fails silently. Measured on this machine with coefficients up to 10⁹: the long-double
+15-bit-split FFT returns **43 202 wrong coefficients out of 2 097 151** at 2²⁰, and KACTL's `convMod`
+was wrong on 5/5 seeds in one build and correct in another. `long double` is worth nothing here — on
+arm64 macOS it *is* `double` (53-bit mantissa), so every "use long double for extra precision" recipe
+in the literature buys exactly zero. The three-prime NTT's failure mode is an unreachable bound
+instead of a data-dependent wrong answer.
+
+### Constraints worth remembering
+- `conv_arb`: `|coefficient| < 3.9e25` (the CRT modulus / 2) and `|a| + |b| - 1 <= 2^23`.
+- Negative inputs work everywhere; the CRT residue is mapped back into `(-total/2, total/2]` before
+  the answer is reduced, otherwise every negative coefficient comes back off by `total mod mod`.
+- `conv_ll`: the exact value must fit in `long long`. With values near 10⁹ that allows about 9
+  coefficients; with digits 0..9 it allows a product of ~10⁵ digits.
+
+### Tests
+- `./stress_conv 20` — `conv` against a naive O(nm) `__int128` convolution at 22 sizes chosen around
+  every power-of-two boundary (60/61/64/65/127/128/129/…), five primes, the `mint` path, `conv_arb`
+  with negatives, `conv_ll` with negatives, empty/1×1/all-zeros/all-ones/self-convolution, and big
+  integers multiplied as digit arrays and compared with schoolbook.
+- `./bench_conv` — the tables above.
