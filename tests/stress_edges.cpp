@@ -13,8 +13,11 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <random>
 #include <string>
 #include <vector>
+
+static std::mt19937_64 RNG(20261029ULL);
 
 static const char *G_what = "";
 static int G_n = -1, G_l = -1, G_r = -1;
@@ -56,11 +59,15 @@ int main(int argc, char **argv) {
     if (scale < 1) scale = 1;
     long long checked = 0;
 
-    for (int n = 1; n <= 9; n++) {
+    // scale repeats the whole exhaustive sweep with different array contents: the (l, r) grid is
+    // already exhaustive, so more repetitions of the SAME values would prove nothing.
+    for (int idx = 0; idx < 9 * scale; idx++) {
+        int n = idx % 9 + 1, rep = idx / 9;
         std::vector<long long> v(n);
         std::vector<Sum> a(n);
         std::vector<SumL> b(n);
-        for (int i = 0; i < n; i++) v[i] = i + 1, a[i].s = i + 1, b[i].s = i + 1;
+        // non-negative values keep range sums monotone, which max_right/min_left require
+        for (int i = 0; i < n; i++) v[i] = rep == 0 ? i + 1 : (long long)(RNG() % 4), a[i].s = v[i], b[i].s = v[i];
 
         SegTree<Sum> st(a);
         LazySegTree<SumL, Add> lt(b);
@@ -126,7 +133,7 @@ int main(int argc, char **argv) {
                 check(lt.prod(l, r).s == brute_sum(v, l, r), "lazy valid prod");
                 checked += 2;
             }
-        std::printf("  n=%d: OK\n", n);
+        if (rep == 0) std::printf("  n=%d: OK\n", n);
     }
 
     std::printf("stress_edges: ALL OK (%lld checks, scale %d)\n", checked, scale);
