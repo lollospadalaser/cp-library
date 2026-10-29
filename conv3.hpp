@@ -10,16 +10,18 @@
 //   e.g.  auto c = conv_arb(a, b, 1000000007);      // a, b are vector<int>
 //         auto d = conv_ll(x, y);                   // x, y are vector<long long>
 // Three times the work of conv(): only pay for it when the modulus forces you to.
-#include "conv.hpp"
+#include <cstdlib>
+#ifndef CONV_CORE_LOADED
+#include "conv.hpp"                                  // or conv_fast.hpp: include it before this one
+#endif
 
 struct Garner {                                  // rebuild one exact coefficient from three residues
     static const u32 P1 = 998244353, P2 = 167772161, P3 = 469762049;   // 2^23, 2^25, 2^26
     u32 i12, i012;                               // P1^-1 mod P2, (P1*P2)^-1 mod P3
 
     Garner() {
-        NTT t2(P2), t3(P3);
-        i12 = t2.pwr(P1 % P2, P2 - 2);
-        i012 = t3.pwr(u32(u64(P1 % P3) * (P2 % P3) % P3), P3 - 2);
+        i12 = pw(Garner::P1 % P2, P2 - 2, P2);
+        i012 = pw(u32(u64(P1 % P3) * (P2 % P3) % P3), P3 - 2, P3);
     }
     __int128 operator()(u32 r1, u32 r2, u32 r3) const {
         u64 t1 = u64((r2 + P2 - r1 % P2) % P2) * i12 % P2;
@@ -51,7 +53,8 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, int mod) {
     if (a.empty() || b.empty()) return {};
     assert(2 <= mod && mod <= 2000000000);       // and mod must be prime
-    if (__builtin_ctz(mod - 1) >= 20) return conv(a, b, mod);             // friendly: one NTT, no CRT
+    if (mod == 998244353 || mod == 167772161 || mod == 469762049 || mod == 754974721 || mod == 1004535809)
+        return conv(a, b, mod);                                               // friendly: one NTT, no CRT
     vector<long long> x(a.begin(), a.end()), y(b.begin(), b.end());
     vector<u32> a1, a2, a3, b1, b2, b3;
     conv_detail::residues(x, a1, a2, a3);

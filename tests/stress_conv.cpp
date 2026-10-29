@@ -3,6 +3,9 @@
 // exact-integer and big-integer checks.
 // Build:  clang++ -std=c++17 -O2 -I .. stress_conv.cpp -o stress_conv
 // Run:    ./stress_conv [scale]
+#ifdef CONV_FAST
+#include "conv_fast.hpp"       // must come first: conv3.hpp includes conv.hpp only if no core is loaded
+#endif
 #include "conv3.hpp"
 
 #include <cstdio>

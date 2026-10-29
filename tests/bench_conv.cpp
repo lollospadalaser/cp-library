@@ -1,6 +1,9 @@
 // bench_conv.cpp — conv.hpp against the textbook radix-2 NTT with a precomputed twiddle table (the
 // version most people write), plus the cost of the arbitrary-modulus and exact-integer paths.
 // Build: clang++ -std=c++17 -O2 -I .. bench_conv.cpp -o bench_conv
+#ifdef CONV_FAST
+#include "conv_fast.hpp"
+#endif
 #include "conv3.hpp"
 
 #include <chrono>
@@ -75,10 +78,16 @@ static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b) {
 }
 }  // namespace ref
 
+#ifdef CONV_FAST
+#define CORE_NAME "radix-4, fast"
+#else
+#define CORE_NAME "radix-2, short"
+#endif
+
 int main() {
     mt19937_64 rng(20261028ULL);
     printf("convolution modulo 998244353, two arrays of length n, best of 3\n");
-    printf("  %8s %14s %14s %8s   %8s %10s\n", "n", "radix-4 (ours)", "radix-2 + table", "speedup", "naive ms", "same out?");
+    printf("  %8s %14s %14s %8s   %8s %10s\n", "n", CORE_NAME, "radix-2 + table", "speedup", "naive ms", "same out?");
     for (int k = 10; k <= 20; k++) {
         int n = 1 << k;
         vector<int> a(n), b(n);

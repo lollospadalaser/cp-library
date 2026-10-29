@@ -4,3 +4,4 @@ bin/
 *.o
 a.out
 tests/**/out*
+logs/

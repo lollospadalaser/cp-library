@@ -1,16 +1,24 @@
 # CP library — contest edition (full reference)
 
-**Files**
-- `seg.hpp` — `SegTree<Info>`: point updates, range queries, tree binary search.
-- `lazy_seg.hpp` — `LazySegTree<Info, Tag>`: the above plus range updates.
-- `mint.hpp` — `mint<P>`: integers where every `+ - * /` is taken modulo the compile-time P.
-- `bits.hpp` — `Bits<N>`: fixed-size bit vector with word-wide `& | ^ ~ << >> - +` and popcount.
-- `mat.hpp` — `Mat<N>`: fixed-size N×N matrices, O(N³) product and binary exponentiation.
-- `snippets.cpp` — ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine(mul,add), set+add.
-- `conv.hpp` — `conv`: convolution (polynomial multiplication) modulo a friendly prime, radix-4 NTT.
-- `conv3.hpp` — `conv_arb` / `conv_ll`: any prime (1e9+7 included) via three NTTs + CRT, and exact integers.
-- `example_max.cpp`, `example_mod.cpp`, `example_mat.cpp`, `example_bits.cpp`, `example_conv.cpp` — complete, runnable programs.
-- `tests/` — stress tests (random ops vs a brute-force reference) and benchmarks.
+**Files** — every structure comes in two sizes: the plain name is the **contest version** (short, the
+one you can retype from memory), the `_fast` name is the **fastest version** (same API, same answers,
+more lines). Structures where the two would be identical have a single file.
+
+| contest (short) | fastest | what it is |
+|---|---|---|
+| `seg.hpp` | `seg_fast.hpp` | `SegTree<Info>`: point updates, range queries, tree binary search |
+| `lazy_seg.hpp` | `lazy_seg_fast.hpp` | `LazySegTree<Info, Tag>`: the above plus range updates |
+| `conv.hpp` | `conv_fast.hpp` | `conv`: convolution modulo a friendly prime |
+| `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
+| `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
+| `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
+| `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
+| `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
+| `example_*.cpp` | — | complete, runnable programs |
+| `tests/` | — | stress tests (random ops vs a brute-force reference) and benchmarks |
+
+The two versions are interchangeable — same type names, same members, same results — so you can swap
+one line and nothing else changes. `conv3.hpp` uses whichever conv core you include first.
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
 `-I <this folder>`), or paste the file contents into your contest file. C++17 or later.
@@ -468,13 +476,16 @@ For a hostile modulus, `conv3.hpp` runs the transform three times under 99824435
 ### Measured
 `tests/bench_conv.cpp`, best of 3, `-O2`, clang 21, M5 — convolution of two length-n arrays:
 
-| n | `conv` (radix-4) | radix-2 + twiddle table | speedup |
+| n | `conv` short (radix-2) | `conv_fast` (radix-4) | fast vs short |
 |---|---|---|---|
-| 1 024 | 0.065 ms | 0.101 ms | 1.55× |
-| 8 192 | 0.503 ms | 0.822 ms | 1.63× |
-| 65 536 | 3.16 ms | 4.69 ms | 1.48× |
-| 262 144 | 11.4 ms | 19.4 ms | 1.71× |
-| 1 048 576 | 49.2 ms | 92.8 ms | 1.89× |
+| 1 024 | 0.100 ms | 0.075 ms | 1.33× |
+| 8 192 | 0.739 ms | 0.499 ms | 1.48× |
+| 65 536 | 4.38 ms | 3.19 ms | 1.37× |
+| 262 144 | 18.0 ms | 11.2 ms | 1.61× |
+| 1 048 576 | 87.8 ms | 48.1 ms | 1.82× |
+
+`conv.hpp` is 100 lines (85 of code), `conv_fast.hpp` is 192 (172). Both are checked against the same
+naive `__int128` reference on every size, so they return identical answers.
 
 And the other paths at 2¹⁸ (`conv_arb` = 3 NTTs + CRT, `conv_ll` = the same with exact output):
 
