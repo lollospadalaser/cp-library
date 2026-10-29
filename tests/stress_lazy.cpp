@@ -1,7 +1,12 @@
 // Stress test for lazy_seg.hpp — random ops vs a brute-force array.
 // Build:  clang++ -std=c++17 -O2 -I .. stress_lazy.cpp -o stress_lazy
+//         clang++ -std=c++17 -O2 -DLAZY_FAST -I .. stress_lazy.cpp -o stress_lazy_fast
 // Run:    ./stress_lazy [scale]     (scale multiplies the iteration count)
+#ifdef LAZY_FAST
+#include "lazy_seg_fast.hpp"
+#else
 #include "lazy_seg.hpp"
+#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -376,6 +381,10 @@ int main(int argc, char** argv) {
     test_affine(base * scale);
     test_set_add(base * scale);
     test_str_lazy(base * scale);
+    #ifdef LAZY_FAST
+    std::printf("lazy_seg_fast.hpp: ALL OK\n");
+#else
     std::printf("lazy_seg.hpp: ALL OK\n");
+#endif
     return 0;
 }

@@ -25,6 +25,23 @@ one line and nothing else changes. `conv3.hpp` uses whichever conv core you incl
 
 ## Segment tree (seg.hpp, lazy_seg.hpp)
 
+### Short or fast?
+Two implementations, one contract: same type names, same members, same answers (both are verified by
+the same exhaustive suites). Only the internals differ.
+
+| | `seg.hpp` / `lazy_seg.hpp` (recursive) | `seg_fast.hpp` / `lazy_seg_fast.hpp` (iterative) |
+|---|---|---|
+| code lines (seg / lazy) | 107 / 118 | **75 / 104** |
+| range sum + point update, n = q = 2·10⁵ | 32.2 ms | **12.1 ms (2.7×)** |
+| range min + point update, n = q = 2·10⁵ | 28.8 ms | **12.0 ms (2.4×)** |
+| range add + range sum, n = q = 2·10⁵ | 36.2 ms | **25.9 ms (1.4×)** |
+| range add + range sum, n = q = 2·10⁶ | 81.1 ms | **43.4 ms (1.9×)** |
+
+Here the fast version is *also* the shorter one, so it is a free win rather than a trade-off — both
+produce the same checksum on the same 200 000-operation stream. Use the recursive one when you have to
+modify the internals (that is the one you can reason about), `_fast` when you are chasing the time
+limit.
+
 ### The idea
 The tree holds your array `a[0..n-1]`. Each node covers a range of positions and stores an
 `Info` = the "summary" of that range (its sum, its min, ...). You never write tree code:

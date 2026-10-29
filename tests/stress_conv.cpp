@@ -192,6 +192,10 @@ int main(int argc, char **argv) {
     block_ll(scale);
     block_edges();
     block_bigint(scale);
+    #ifdef CONV_FAST
+    std::printf("conv_fast.hpp / conv3.hpp: ALL OK\n");
+#else
     std::printf("conv.hpp / conv3.hpp: ALL OK\n");
+#endif
     return 0;
 }
