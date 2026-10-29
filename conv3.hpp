@@ -49,10 +49,15 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 }
 }  // namespace conv_detail
 
-// Convolution modulo any prime (up to 2e9), friendly or not.
-inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, int mod) {
+// Convolution modulo any prime up to 2e9, friendly or not. Takes the modulus as long long so that a
+// bigger one (2^61-1, 1e18+7, ...) is REFUSED instead of silently truncating to int and computing
+// garbage: pass such moduli nowhere — either the answer fits in a long long (use conv_ll and reduce
+// yourself) or you need a 64-bit NTT, which is a different implementation.
+inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long long mod64) {
     if (a.empty() || b.empty()) return {};
-    assert(2 <= mod && mod <= 2000000000);       // and mod must be prime
+    // survives -DNDEBUG on purpose: a wrong modulus gives wrong answers, not a crash
+    if (mod64 < 2 || mod64 > 2000000000) abort();     // and mod must be prime
+    const int mod = int(mod64);
     if (mod == 998244353 || mod == 167772161 || mod == 469762049 || mod == 754974721 || mod == 1004535809)
         return conv(a, b, mod);                                               // friendly: one NTT, no CRT
     vector<long long> x(a.begin(), a.end()), y(b.begin(), b.end());
