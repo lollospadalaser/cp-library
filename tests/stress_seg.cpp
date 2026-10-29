@@ -1,12 +1,7 @@
 // Stress test for seg.hpp — random ops vs a brute-force array.
 // Build:  clang++ -std=c++17 -O2 -I .. stress_seg.cpp -o stress_seg
-//         clang++ -std=c++17 -O2 -DSEG_FAST -I .. stress_seg.cpp -o stress_seg_fast   (the fast variant)
 // Run:    ./stress_seg [scale]     (scale multiplies the iteration count)
-#ifdef SEG_FAST
-#include "seg_fast.hpp"
-#else
 #include "seg.hpp"
-#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -274,10 +269,6 @@ int main(int argc, char** argv) {
     test_min(base * scale);
     test_gcd(base * scale);
     test_str(base * scale);
-    #ifdef SEG_FAST
-    std::printf("seg_fast.hpp: ALL OK\n");
-#else
-    std::printf("seg.hpp: ALL OK\n");
-#endif
+        std::printf("seg.hpp: ALL OK\n");
     return 0;
 }

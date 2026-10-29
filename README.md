@@ -1,13 +1,13 @@
 # CP library — contest edition (full reference)
 
-**Files** — every structure comes in two sizes: the plain name is the **contest version** (short, the
-one you can retype from memory), the `_fast` name is the **fastest version** (same API, same answers,
-more lines). Structures where the two would be identical have a single file.
+**Files** — the plain filename is the version to reach for at a contest. Where the fastest version costs
+extra length it gets a `_fast` suffix (convolution); where the fastest version is *also* the shortest
+everything, there is a single file (the trees, mint, mat, bits).
 
-| contest (short) | fastest | what it is |
+| file | fastest | what it is |
 |---|---|---|
-| `seg.hpp` | `seg_fast.hpp` | `SegTree<Info>`: point updates, range queries, tree binary search |
-| `lazy_seg.hpp` | `lazy_seg_fast.hpp` | `LazySegTree<Info, Tag>`: the above plus range updates |
+| `seg.hpp` | — | `SegTree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
+| `lazy_seg.hpp` | — | `LazySegTree<Info, Tag>`: the above plus range updates |
 | `conv.hpp` | `conv_fast.hpp` | `conv`: convolution modulo a friendly prime |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
@@ -17,22 +17,22 @@ more lines). Structures where the two would be identical have a single file.
 | `example_*.cpp` | — | complete, runnable programs |
 | `tests/` | — | stress tests (random ops vs a brute-force reference) and benchmarks |
 
-The two versions are interchangeable — same type names, same members, same results — so you can swap
-one line and nothing else changes. `conv3.hpp` uses whichever conv core you include first.
+`conv.hpp` and `conv_fast.hpp` are interchangeable — same type names, same members, same results — so
+switching is one `#include` line, and `conv3.hpp` uses whichever you include first.
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
 `-I <this folder>`), or paste the file contents into your contest file. C++17 or later.
 
 ## Segment tree (seg.hpp, lazy_seg.hpp)
 
-### Short or fast?
-Two implementations, one contract: same type names, same members, same answers (both are verified by
-the same exhaustive suites). Only the internals differ.
+Both trees use one flat `2·size` array: no recursion, half the memory of the classic recursive tree
+(`4n`), and faster — measured against the recursive implementation this replaced, on the same
+200 000-operation stream with identical checksums:
 
-| | `seg.hpp` / `lazy_seg.hpp` (recursive) | `seg_fast.hpp` / `lazy_seg_fast.hpp` (iterative) |
+| | recursive (removed) | now |
 |---|---|---|
 | code lines (seg / lazy) | 107 / 118 | **75 / 104** |
-| memory (seg / lazy) | `4n` / `4n`+`4n` | **`2·size`** / `2·size`+`2·size` (≈ half) |
+| memory (seg / lazy) | `4n` / `4n`+`4n` | **`2·size`** / `2·size`+`2·size` |
 | range sum + point update, n = q = 2·10⁵ | 27.2 ms | **11.4 ms (2.4×)** |
 | — queries only | 29.1 ms | **14.7 ms (2.0×)** |
 | — point updates only | 20.2 ms | **4.9 ms (4.1×)** |
@@ -40,17 +40,14 @@ the same exhaustive suites). Only the internals differ.
 | range add + range sum, n = q = 2·10⁵ | 34.6 ms | **25.1 ms (1.4×)** |
 | range add + range sum, n = q = 2·10⁶ | 81.1 ms | **43.4 ms (1.9×)** |
 
-Here the fast version is *also* the shorter one, so it is a free win rather than a trade-off — both
-produce the same checksum on the same 200 000-operation stream, and both are run through the same
-exhaustive suites. The biggest gain is on point updates (4.1×), because the recursive version pays for
-a generic-lambda call per level.
+Both implementations printed an identical transcript of every public member on the way out — the whole
+`(l, r)` grid including empty and out-of-range ranges, `max_right`/`min_left` with out-of-range
+arguments, and all eight abort cases for point operations outside `[0, n)` — with and without
+`-DNDEBUG`. So the swap changed the inside, not the contract.
 
-`n` is still the logical size in both; the fast versions add `size` (the padded power of two, which is
-where the leaves start) and, for the lazy tree, `lg`. The `n = q = 2·10⁵` rows vary ±15 % between runs
-(30 ms cells); the 2·10⁶ rows are stable.
-
-Use the recursive one when you have to modify the internals (that is the one you can reason about),
-`_fast` when you are chasing the time limit.
+`n` is the logical size. `size` (the padded power of two, where the leaves start) and, in the lazy
+tree, `lg` are exposed as members. The `n = q = 2·10⁵` rows vary ±15 % between runs (30 ms cells);
+the 2·10⁶ rows are stable.
 
 ### The idea
 The tree holds your array `a[0..n-1]`. Each node covers a range of positions and stores an
@@ -112,10 +109,13 @@ and when pushing pending updates down to the children.
 - `min_left(r, f)` — mirror: smallest `l` with `f(prod(l, r))` true. O(log n). *optional*
 
 **Internals** (the machinery — you don't touch these):
-- `app(i, l, r, f)` — apply tag `f` to node `i`'s summary and merge `f` into node `i`'s pending tag.
-- `push(i, l, r)` — send node `i`'s pending tag to its two children and reset it.
-- `update(...)` — the recursive range-apply.
-- `t` = node summaries · `z` = pending tags · `n` = size.
+- `update(k)` — rebuild node `k` from its two children.
+- `app(k, l, w, f)` — apply tag `f` to node `k`, which covers `[l, l + w)`.
+- `push(k, l, w)` — send node `k`'s pending tag to its children and reset it.
+- `push_path(p)` / `push_range(l, r)` / `pull_range(l, r)` — the three loops the public operations are
+  built from: push the tags above a leaf or above a range, then rebuild the touched nodes.
+- `t` = node summaries · `z` = pending tags · `n` = logical size · `size` = padded power of two
+  (leaves live at `[size, size + n)`) · `lg` = log2(size).
 
 Members marked *optional* can be deleted if a problem doesn't use them.
 

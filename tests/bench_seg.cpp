@@ -1,26 +1,15 @@
 // bench_seg.cpp — the segment tree pair on identical random workloads.
-// Build: clang++ -std=c++17 -O2 -I .. bench_seg.cpp -o bench_seg            (recursive, seg.hpp)
-//        clang++ -std=c++17 -O2 -DSEG_FAST -I .. bench_seg.cpp -o bench_seg_fast
+// Build: clang++ -std=c++17 -O2 -I .. bench_seg.cpp -o bench_seg
 #include <chrono>
 #include <cstdio>
 #include <functional>
 #include <random>
 #include <vector>
 
-#ifdef SEG_FAST
-#include "seg_fast.hpp"
-#define WHICH "seg_fast.hpp (iterative)"
-#else
-#include "seg.hpp"
-#define WHICH "seg.hpp (recursive)"
-#endif
-#ifdef LAZY_FAST
-#include "lazy_seg_fast.hpp"
-#define LWHICH "lazy_seg_fast.hpp (iterative)"
-#else
 #include "lazy_seg.hpp"
-#define LWHICH "lazy_seg.hpp (recursive)"
-#endif
+#include "seg.hpp"
+#define WHICH "seg.hpp (iterative, 2*size)"
+#define LWHICH "lazy_seg.hpp (iterative, 2*size)"
 
 using namespace std;
 using Clock = chrono::steady_clock;

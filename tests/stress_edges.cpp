@@ -1,15 +1,9 @@
 // Edge-range test for seg.hpp / lazy_seg.hpp — every (l, r) pair, including empty ranges and
 // endpoints outside the array, against brute force on a plain array.
 // Build:  clang++ -std=c++17 -O2 -I .. stress_edges.cpp -o stress_edges
-//         clang++ -std=c++17 -O2 -DSEG_FAST -DLAZY_FAST -I .. stress_edges.cpp -o stress_edges_fast
-// Run:    ./stress_edges [scale]
-#ifdef SEG_FAST
-#include "seg_fast.hpp"
-#include "lazy_seg_fast.hpp"
-#else
+// Run:    ./stress_edges [scale]   (scale repeats the sweep with fresh array contents)
 #include "seg.hpp"
 #include "lazy_seg.hpp"
-#endif
 
 #include <cstdio>
 #include <cstdlib>
