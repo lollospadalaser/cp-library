@@ -32,15 +32,25 @@ the same exhaustive suites). Only the internals differ.
 | | `seg.hpp` / `lazy_seg.hpp` (recursive) | `seg_fast.hpp` / `lazy_seg_fast.hpp` (iterative) |
 |---|---|---|
 | code lines (seg / lazy) | 107 / 118 | **75 / 104** |
-| range sum + point update, n = q = 2·10⁵ | 32.2 ms | **12.1 ms (2.7×)** |
-| range min + point update, n = q = 2·10⁵ | 28.8 ms | **12.0 ms (2.4×)** |
-| range add + range sum, n = q = 2·10⁵ | 36.2 ms | **25.9 ms (1.4×)** |
+| memory (seg / lazy) | `4n` / `4n`+`4n` | **`2·size`** / `2·size`+`2·size` (≈ half) |
+| range sum + point update, n = q = 2·10⁵ | 27.2 ms | **11.4 ms (2.4×)** |
+| — queries only | 29.1 ms | **14.7 ms (2.0×)** |
+| — point updates only | 20.2 ms | **4.9 ms (4.1×)** |
+| range min + point update, n = q = 2·10⁵ | 27.2 ms | **11.6 ms (2.3×)** |
+| range add + range sum, n = q = 2·10⁵ | 34.6 ms | **25.1 ms (1.4×)** |
 | range add + range sum, n = q = 2·10⁶ | 81.1 ms | **43.4 ms (1.9×)** |
 
 Here the fast version is *also* the shorter one, so it is a free win rather than a trade-off — both
-produce the same checksum on the same 200 000-operation stream. Use the recursive one when you have to
-modify the internals (that is the one you can reason about), `_fast` when you are chasing the time
-limit.
+produce the same checksum on the same 200 000-operation stream, and both are run through the same
+exhaustive suites. The biggest gain is on point updates (4.1×), because the recursive version pays for
+a generic-lambda call per level.
+
+`n` is still the logical size in both; the fast versions add `size` (the padded power of two, which is
+where the leaves start) and, for the lazy tree, `lg`. The `n = q = 2·10⁵` rows vary ±15 % between runs
+(30 ms cells); the 2·10⁶ rows are stable.
+
+Use the recursive one when you have to modify the internals (that is the one you can reason about),
+`_fast` when you are chasing the time limit.
 
 ### The idea
 The tree holds your array `a[0..n-1]`. Each node covers a range of positions and stores an
@@ -446,7 +456,9 @@ and 1.8× faster at 15625 words; `+` uses the mirror image.
 - `./stress_bits 20` — every operator against `std::bitset` (an independent implementation) for
   N = 1, 2, 63, 64, 65, 127, 128, 130, 1000, 1024, 4096, `-` and `+` against a bit-serial reference,
   `trim` against a scan, the bit accessors and the two find functions against scans, and all three LCS
-  formulations (sub, add, fused) against a plain DP.
+  formulations (sub, add, fused) against a plain DP. `stress_edges` sweeps every `(l, r)` pair including
+  empty and out-of-range ones — 52 278 checks at scale 1, and `scale` repeats the sweep with new array
+  contents, so `./stress_edges 20` really is 1 045 560 checks.
 - `./bench_bits` — the tables above.
 
 ## Convolution (conv.hpp, conv3.hpp)

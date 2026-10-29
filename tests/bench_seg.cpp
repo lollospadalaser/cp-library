@@ -99,6 +99,26 @@ int main() {
             SINK = acc;
         });
         printf("  %10d %12.1f %12.1f   %10.1f\n", n, ts, tm, ts * 1e6 / Q);
+        if (n == 200000) {                       // split the mixed workload into its two halves
+            double tq = ms_best3([&] {
+                SegTree<Sum> t(v.size());
+                for (int i = 0; i < n; i++) t.set(i, {v[i]});
+                long long acc = 0;
+                for (int i = 0; i < Q; i++) {
+                    int l = min(opA[i], opB[i]), r = max(opA[i], opB[i]) + 1;
+                    acc += t.prod(l, r).s;
+                }
+                SINK = acc;
+            });
+            double tu = ms_best3([&] {
+                SegTree<Sum> t(v.size());
+                for (int i = 0; i < n; i++) t.set(i, {v[i]});
+                for (int i = 0; i < Q; i++) t.set(opA[i], {v[opA[i]] + i});
+                SINK = t.all_prod().s;
+            });
+            printf("  %10s %12.1f %12s   queries only\n", "", tq, "");
+            printf("  %10s %12s %12.1f   point updates only\n", "", "", tu);
+        }
     }
 
     printf("\n%s\n", LWHICH);
