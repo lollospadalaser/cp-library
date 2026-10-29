@@ -538,6 +538,22 @@ arm64 macOS it *is* `double` (53-bit mantissa), so every "use long double for ex
 in the literature buys exactly zero. The three-prime NTT's failure mode is an unreachable bound
 instead of a data-dependent wrong answer.
 
+### Decision problems: a zero test needs no CRT
+When all you need is "is this coefficient zero" (string matching, wildcard matching), the three-prime
+rebuild is wasted work: a nonzero value below `p1*p2` cannot be 0 modulo both primes, so two plain
+convolutions plus `(x % p1 == 0 && x % p2 == 0)` is already exact — no Garner, no third prime.
+Measured at n = 2·10⁵ with the wildcard-matching identity (`tests/bench_conv.cpp` style harness):
+
+| strategy | m = 10³ | m = 10⁵ | exact when |
+|---|---|---|---|
+| one prime | 23.8 ms | 49.8 ms | true value < p (for this identity: m <= 14761) |
+| two primes, zero test | 49.3 ms | 107.6 ms | true value < p1*p2 = 1.67e17 (always, for this identity) |
+| `conv_ll` | 76.3 ms | 166.8 ms | always, and returns the values |
+
+Use `conv_ll` when you also need the actual coefficients (mismatch counts, "at most k" variants) or
+when you would rather not reason about a bound; use the two-prime zero test when you only need a
+yes/no answer and the bound is easy to state.
+
 ### Constraints worth remembering
 - `conv_arb`: `|coefficient| < 3.9e25` (the CRT modulus / 2) and `|a| + |b| - 1 <= 2^23`.
 - Negative inputs work everywhere; the CRT residue is mapped back into `(-total/2, total/2]` before
