@@ -1,0 +1,6 @@
+# build artifacts — never commit these
+bin/
+*.dSYM/
+*.o
+a.out
+tests/**/out*
