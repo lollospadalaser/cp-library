@@ -9,6 +9,8 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `seg.hpp` | — | `SegTree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
 | `lazy_seg.hpp` | — | `LazySegTree<Info, Tag>`: the above plus range updates |
 | `conv.hpp` | `conv_fast.hpp` | `conv`: convolution modulo a friendly prime |
+| `poly.hpp` | — | `poly_inv/ln/exp/pow/sqrt`, `poly_divmod`, `bostan_mori`: polynomial operations, friendly prime |
+| `poly3.hpp` | — | the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
@@ -567,3 +569,65 @@ yes/no answer and the bound is easy to state.
   with negatives, `conv_ll` with negatives, empty/1×1/all-zeros/all-ones/self-convolution, and big
   integers multiplied as digit arrays and compared with schoolbook.
 - `./bench_conv` — the tables above.
+
+## Polynomials (poly.hpp, poly3.hpp)
+
+Everything here is Newton iteration on top of the convolution you already have. `poly.hpp` is for a
+friendly prime, `poly3.hpp` is the same API for a hostile one (every multiplication becomes three NTTs
+plus CRT, so 3-4× slower). Both work on plain vectors — coefficient `i` is the coefficient of `x^i`.
+
+```cpp
+poly<998244353> a, b;            // == vector<mint<998244353>>
+auto m = poly_mul(a, b);         // that IS convolution; nothing extra
+auto i = poly_inv(a, n);         // a^-1 mod x^n
+auto [q, r] = poly_divmod(a, b); // a = b*q + r, deg r < deg b
+auto l = poly_ln(a, n);          // ln a mod x^n
+auto e = poly_exp(a, n);         // exp a mod x^n
+auto p = poly_pow(a, k, n);      // a^k mod x^n, k up to 1e18
+auto s = poly_sqrt(a, n);        // sqrt a mod x^n
+auto c = bostan_mori(p, q, k);   // [x^k] p(x)/q(x) — k-th term of a recurrence, k up to 1e18
+```
+
+| operation | precondition | why |
+|---|---|---|
+| `poly_inv` | `a[0] ≠ 0` | there must be something to invert |
+| `poly_divmod` | `b` not the zero polynomial | the leading coefficient must be invertible |
+| `poly_ln` | `a[0] = 1` | `ln` has no constant term otherwise |
+| `poly_exp` | `a[0] = 0` | `exp` starts at 1 |
+| `poly_sqrt` | `a[0] = 1` | for `a[0] = c²` scale first: `sqrt(a) = c·sqrt(a/c²)` |
+| `bostan_mori` | `q[0] ≠ 0` | the recurrence must be defined at `k = 0` |
+
+Every precondition is asserted, because these are the only places these functions can silently be
+nonsense.
+
+### Measured
+`tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5:
+
+| n | `poly_inv` | `poly_ln` | `poly_exp` | `poly_sqrt` | `poly_pow(k=1e18)` |
+|---|---|---|---|---|---|
+| 1 024 | 0.28 ms | 0.38 ms | 0.94 ms | 0.66 ms | 1.13 ms |
+| 16 384 | 2.1 ms | 4.5 ms | 9.5 ms | 6.4 ms | 10.6 ms |
+| 131 072 | 21.7 ms | 33.8 ms | 83.0 ms | 60.6 ms | 116 ms |
+| 524 288 | 106 ms | 163 ms | 415 ms | 301 ms | 565 ms |
+
+`poly_exp` and `poly_pow` are O(n log² n) — each Newton step calls `poly_ln`, which runs its own
+inversion — which is why they cost about 4× `poly_inv`. That is the honest trade for 20 lines instead
+of 60: ACL's `exp` cleverly caches the intermediate inverse to reach O(n log n) and is ~2× faster at
+2¹⁹.
+
+Bostan–Mori against matrix power on the same recurrence, k = 10¹⁸:
+
+| order d | `bostan_mori` | matrix power | speedup |
+|---|---|---|---|
+| 16 | 0.045 ms | 0.25 ms | 6× |
+| 32 | 0.081 ms | 1.8 ms | 23× |
+| 64 | 0.42 ms | 14.1 ms | **33×** |
+
+That is the case for having it in the library: `O(d log d log k)` instead of `O(d³ log k)`.
+
+### Tests
+- `./stress_poly 20` — every operation against mathematical identities rather than against a copy of
+  itself: `a·inv(a) = 1` (naive O(n²) product), `b·q + r = a` with `deg r < deg b`, `(ln a)' = a'/a`,
+  `ln(exp a) = a`, `s² = a`, `pow` against repeated squaring, `bostan_mori` against a recurrence DP,
+  plus `n = 1`, `n = 4095/4096`, polynomials longer than `n`, and all-zero inputs.
+- `./bench_poly` — the two tables above.

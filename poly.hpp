@@ -1,0 +1,173 @@
+#pragma once
+// poly.hpp — contest edition. Polynomial operations on vector<mint<P>>, P a friendly prime.
+// Multiplication is convolution; everything else here is Newton iteration on top of it.
+//   poly<P> a, b;                              // a coefficient i is the coefficient of x^i
+//   poly_mul(a, b)                             // = conv(a, b)
+//   poly_inv(a, n)                             // a^-1 mod x^n          needs a[0] != 0
+//   auto [q, r] = poly_divmod(a, b);           // a = b q + r, deg r < deg b
+//   poly_ln(a, n)                              // ln a mod x^n          needs a[0] == 1
+//   poly_exp(a, n)                             // exp a mod x^n         needs a[0] == 0
+//   poly_pow(a, k, n)                          // a^k mod x^n
+//   poly_sqrt(a, n)                            // sqrt a mod x^n        needs a[0] == 1
+//   bostan_mori(p, q, k)                       // [x^k] p(x)/q(x), k up to 1e18
+// Uses whichever conv core is loaded (conv.hpp or conv_fast.hpp). poly3.hpp is the same API for a
+// modulus that is not NTT-friendly. Everything here needs P prime (there must be inverses).
+#include <cassert>
+#include <utility>
+#include <vector>
+#ifndef CONV_CORE_LOADED
+#include "conv.hpp"
+#endif
+using namespace std;
+
+template <int P> using poly = vector<mint<P>>;
+
+template <int P> poly<P> poly_mul(const poly<P> &a, const poly<P> &b) { return conv(a, b); }
+
+template <int P> poly<P> poly_add(const poly<P> &a, const poly<P> &b) {
+    poly<P> r(max(a.size(), b.size()));
+    for (size_t i = 0; i < r.size(); i++)
+        r[i] = (i < a.size() ? a[i] : mint<P>(0)) + (i < b.size() ? b[i] : mint<P>(0));
+    return r;
+}
+
+template <int P> poly<P> poly_sub(const poly<P> &a, const poly<P> &b) {
+    poly<P> r(max(a.size(), b.size()));
+    for (size_t i = 0; i < r.size(); i++)
+        r[i] = (i < a.size() ? a[i] : mint<P>(0)) - (i < b.size() ? b[i] : mint<P>(0));
+    return r;
+}
+
+template <int P> poly<P> poly_deriv(const poly<P> &a) {                 // (a_i i) x^(i-1)
+    if (a.size() <= 1) return {};
+    poly<P> r(a.size() - 1);
+    for (size_t i = 1; i < a.size(); i++) r[i - 1] = a[i] * mint<P>((long long)i);
+    return r;
+}
+
+template <int P> poly<P> poly_integ(const poly<P> &a) {                 // a_i x^(i+1) / (i+1)
+    poly<P> r(a.size() + 1);
+    for (size_t i = 0; i < a.size(); i++) r[i + 1] = a[i] * mint<P>((long long)i + 1).inv();
+    return r;
+}
+
+// a^-1 mod x^n by Newton: t <- t (2 - a t), doubling the number of correct terms each round.
+template <int P> poly<P> poly_inv(const poly<P> &a, int n) {
+    assert(!a.empty() && a[0] != mint<P>(0) && "poly_inv: constant term must be invertible");
+    poly<P> t{a[0].inv()};
+    for (int m = 1; m < n; m <<= 1) {
+        int k = min(2 * m, n);
+        poly<P> f(a.begin(), a.begin() + min<int>(int(a.size()), k));
+        poly<P> u = conv(f, t);                                        // a t mod x^k
+        u.resize(k);
+        for (mint<P> &x : u) x = -x;
+        u[0] += mint<P>(2);
+        t = conv(t, u);                                                // t (2 - a t)
+        t.resize(k);
+    }
+    t.resize(n);
+    return t;
+}
+
+// a = b q + r with deg r < deg b, by inverting the reversed b (one division is one inversion).
+template <int P> pair<poly<P>, poly<P>> poly_divmod(const poly<P> &a, const poly<P> &b) {
+    assert(!b.empty() && b.back() != mint<P>(0) && "poly_divmod: divisor must be non-zero");
+    int n = int(a.size()), m = int(b.size());
+    if (n < m) return {{}, a};
+    int d = n - m + 1;
+    poly<P> ra(a.rbegin(), a.rend()), rb(b.rbegin(), b.rend());
+    rb.resize(d);                                                       // rev(b) mod x^d
+    poly<P> q = conv(ra, poly_inv(rb, d));
+    q.resize(d);
+    reverse(q.begin(), q.end());
+    poly<P> r = poly_sub(a, conv(b, q));
+    r.resize(m - 1);
+    return {q, r};
+}
+
+// ln a = integral(a' / a). Needs a[0] == 1.
+template <int P> poly<P> poly_ln(const poly<P> &a, int n) {
+    assert(!a.empty() && a[0] == mint<P>(1) && "poly_ln: constant term must be 1");
+    poly<P> d = poly_deriv(a);
+    d.resize(n);
+    poly<P> q = conv(d, poly_inv(a, n));                                // a' / a
+    q.resize(n > 0 ? n - 1 : 0);
+    poly<P> r = poly_integ(q);
+    r.resize(n);
+    return r;
+}
+
+// exp a by Newton: t <- t (1 - ln t + a), again doubling each round. Needs a[0] == 0.
+template <int P> poly<P> poly_exp(const poly<P> &a, int n) {
+    assert((a.empty() || a[0] == mint<P>(0)) && "poly_exp: constant term must be 0");
+    if (n <= 0) return {};
+    poly<P> t{mint<P>(1)};
+    for (int m = 1; m < n; m <<= 1) {
+        int k = min(2 * m, n);
+        poly<P> l = poly_ln(t, k);
+        poly<P> d(k);
+        for (int i = 0; i < k; i++)
+            d[i] = (i < int(a.size()) ? a[i] : mint<P>(0)) - (i < int(l.size()) ? l[i] : mint<P>(0));
+        d[0] += mint<P>(1);
+        t = conv(t, d);
+        t.resize(k);
+    }
+    t.resize(n);
+    return t;
+}
+
+// a^k mod x^n. For a[0] == 1 and large k it goes through exp(k ln a) — one exp instead of log k
+// multiplications; otherwise binary exponentiation, which works for any constant term.
+template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
+    if (k == 0) return poly<P>{mint<P>(1)};
+    if (n <= 0) return {};
+    poly<P> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
+    if (!b.empty() && b[0] == mint<P>(1) && k >= 64) {
+        poly<P> l = poly_ln(b, n);
+        for (mint<P> &x : l) x *= mint<P>(k);                           // k is reduced mod P, which is right
+        return poly_exp(l, n);
+    }
+    poly<P> r{mint<P>(1)};
+    while (k > 0) {
+        if (k & 1) { r = conv(r, b); r.resize(n); }
+        b = conv(b, b); b.resize(n);
+        k >>= 1;
+    }
+    r.resize(n);
+    return r;
+}
+
+// sqrt a by Newton: t <- (t + a/t) / 2. Needs a[0] == 1 (for a[0] = c^2, scale: sqrt(a) = c sqrt(a/c^2)).
+template <int P> poly<P> poly_sqrt(const poly<P> &a, int n) {
+    assert(!a.empty() && a[0] == mint<P>(1) && "poly_sqrt: constant term must be 1");
+    if (n <= 0) return {};
+    poly<P> t{mint<P>(1)};
+    mint<P> half = mint<P>(2).inv();
+    for (int m = 1; m < n; m <<= 1) {
+        int k = min(2 * m, n);
+        poly<P> f(a.begin(), a.begin() + min<int>(int(a.size()), k));
+        poly<P> u = conv(f, poly_inv(t, k));                            // a / t
+        u.resize(k);
+        t.resize(k);
+        for (int i = 0; i < k; i++) t[i] = (t[i] + u[i]) * half;
+    }
+    t.resize(n);
+    return t;
+}
+
+// [x^k] p(x)/q(x) in O(n log n log k): keep halving k, replacing q(x) by q(-x), which is the standard
+// even/odd decimation. Needs q[0] != 0. This is how a linear recurrence gets its k-th term fast.
+template <int P> mint<P> bostan_mori(poly<P> p, poly<P> q, long long k) {
+    assert(!q.empty() && q[0] != mint<P>(0) && "bostan_mori: q[0] must be non-zero");
+    while (k > 0) {
+        poly<P> qm = q;
+        for (size_t i = 1; i < qm.size(); i += 2) qm[i] = -qm[i];       // q(-x)
+        poly<P> s = conv(p, qm), t = conv(q, qm);
+        poly<P> np, nq;
+        for (size_t i = size_t(k & 1); i < s.size(); i += 2) np.push_back(s[i]);
+        for (size_t i = 0; i < t.size(); i += 2) nq.push_back(t[i]);
+        p = np, q = nq;
+        k >>= 1;
+    }
+    return p.empty() ? mint<P>(0) : p[0] / q[0];
+}
