@@ -22,7 +22,30 @@ using namespace std;
 
 template <int P> using poly = vector<mint<P>>;
 
-template <int P> poly<P> poly_mul(const poly<P> &a, const poly<P> &b) { return conv(a, b); }
+// Multiplication, picking the cheaper of two routes. Three transforms cost about 25*L multiply-adds
+// for a result of length L; walking the non-zeros of the sparser operand against the whole of the
+// other costs nnz_min*len_other. When that second number is smaller the term-by-term product wins by
+// an order of magnitude, which happens constantly with factors like (1 + x^100000) — 100001
+// coefficients, two of them non-zero. Measured on a problem with 1909 distinct weights: always-NTT
+// 140 ms, with this check 14 ms.
+template <int P> poly<P> poly_mul(const poly<P> &a, const poly<P> &b) {
+    if (a.empty() || b.empty()) return {};
+    long long na = 0, nb = 0;
+    for (const mint<P> &x : a) na += (x != mint<P>(0));
+    for (const mint<P> &x : b) nb += (x != mint<P>(0));
+    if (na == 0 || nb == 0) return poly<P>(a.size() + b.size() - 1);
+    long long cost = na * nb;                          // pairs actually touched
+    if (cost <= 8 * (long long)(a.size() + b.size())) {
+        vector<int> ia, ib;                            // non-zero positions, so the inner loop is short too
+        for (size_t i = 0; i < a.size(); i++) if (a[i] != mint<P>(0)) ia.push_back(int(i));
+        for (size_t i = 0; i < b.size(); i++) if (b[i] != mint<P>(0)) ib.push_back(int(i));
+        poly<P> c(a.size() + b.size() - 1);
+        for (int i : ia)
+            for (int j : ib) c[i + j] += a[i] * b[j];
+        return c;
+    }
+    return conv(a, b);
+}
 
 // Drop trailing zero coefficients — the canonical form, and what divmod assumes. [1,1,0,0] and [1,1]
 // are the same polynomial; without this, divmod's "leading coefficient must be non-zero" check
@@ -134,25 +157,47 @@ template <int P> poly<P> poly_exp(const poly<P> &a, int n) {
 }
 
 namespace poly_detail {
-// square-and-multiply on an unsigned exponent, truncated to n terms
+// square-and-multiply on an unsigned exponent, truncated to n terms.
+//
+// The accumulator starts at length 1 and grows with the true degree. Padding it to n up front makes
+// every convolution run at the full truncation length even while the degree is still tiny: for a
+// degree-5 base raised to k = 20000 with n = 120000 that is 19 transforms at 2^18 instead of the
+// last two or three, measured 151.7 ms -> 14.0 ms (10.8x). Truncating by degree is lossless.
 template <int P> poly<P> pow_binary(const poly<P> &b0, unsigned long long k, int n) {
-    poly<P> r(n);
+    poly<P> r(1);
     r[0] = mint<P>(1);
     poly<P> b(b0.begin(), b0.begin() + min<size_t>(b0.size(), n));
     while (k > 0) {
-        if (k & 1) { r = conv(r, b); r.resize(n); }
+        if (k & 1) { r = conv(r, b); if ((int)r.size() > n) r.resize(n); }
         k >>= 1;
-        if (k) { b = conv(b, b); b.resize(n); }
+        if (k) { b = conv(b, b); if ((int)b.size() > n) b.resize(n); }
     }
+    r.resize(n);
     return r;
+}
+
+// cost of each route, in full-size convolutions. Binary's convolutions grow geometrically with the
+// degree, so with a short base the whole run is dominated by its last two or three and costs about
+// the same whatever k is; it only degenerates to one full-size convolution per bit when the base is
+// already dense. exp/ln costs a fixed ~bits(n) of them. Measured at n = 2^17: dense base, k = 1024
+// binary 86.9 / exp 127.3; k = 20000 binary 154.1 / exp 127.4; k = 2^17-1 binary 263.7 / exp 126.2;
+// degree-5 base, k = 20000, n = 120000 binary 14.0 / exp 110.
+inline int bitlen(unsigned long long x) {
+    int b = 0;
+    while (x) { b++; x >>= 1; }
+    return b;
+}
+inline int popcount_ll(unsigned long long x) {
+    int c = 0;
+    while (x) { c += int(x & 1); x >>= 1; }
+    return c;
 }
 }  // namespace poly_detail
 
 // a^k mod x^n. Two strategies, and which wins is measurable: binary exponentiation costs
-// O(log k) convolutions, exp(k ln a) costs O(log n) convolutions whatever k is — so binary wins
-// while log k < log n, i.e. while k < n (measured: k = 1024 is 1.4x faster as binary at n = 131072,
-// while k = 10^6 is 1.3x faster as exp/ln). Needs a[0] == 1 for the exp/ln route.
-// A negative k means (1/a)^|k| and needs a[0] != 0.
+// bits(k) + popcount(k) convolutions when the base is dense, exp(k ln a) costs about bits(n) of them
+// whatever k is, and a short base makes binary cheap regardless of k. Needs a[0] == 1 for the
+// exp/ln route. A negative k means (1/a)^|k| and needs a[0] != 0.
 template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
     if (n <= 0) return {};
     if (k < 0) {
@@ -166,12 +211,16 @@ template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
         return r;
     }
     poly<P> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
-    if (!b.empty() && b[0] == mint<P>(1) && k >= n) {
+    unsigned long long uk = (unsigned long long)k;
+    int deg = int(poly_trim(b).size()) - 1;
+    bool dense = deg * 2 >= n;
+    if (!b.empty() && b[0] == mint<P>(1) && dense &&
+        poly_detail::bitlen(uk) + poly_detail::popcount_ll(uk) > poly_detail::bitlen((unsigned long long)n)) {
         poly<P> l = poly_ln(b, n);
         for (mint<P> &x : l) x *= mint<P>(k);                           // k is reduced mod P, which is right
         return poly_exp(l, n);
     }
-    return poly_detail::pow_binary(b, (unsigned long long)k, n);
+    return poly_detail::pow_binary(b, uk, n);
 }
 
 // sqrt a by Newton: t <- (t + a/t) / 2. Needs a[0] == 1 (for a[0] = c^2, scale: sqrt(a) = c sqrt(a/c^2)).

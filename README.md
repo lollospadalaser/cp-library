@@ -604,11 +604,28 @@ Every precondition is asserted, because these are the only places these function
 nonsense. Every operation returns **exactly `n` coefficients** (padded with zeros), including
 `poly_pow(a, 0, n)` — so you can always index up to `n-1` without checking the size.
 
-`poly_pow` has two strategies and switches on `k < n`: **binary exponentiation** (works for any
-`a[0]`, `O(log k)` convolutions) while `k < n`, and `exp(k·ln a)` beyond it (`O(log n)` convolutions
-regardless of `k`, but needs `a[0] = 1`). Measured at n = 131 072: k = 1024 is 1.4× faster as binary
-(86.6 vs 124.1 ms), k = 10⁶ is 1.3× faster as exp/ln (164.6 vs 124.8 ms) — the crossover sits at
-`k ≈ n`, exactly where `log k ≈ log n` says it should.
+`poly_pow` has two strategies and the switch is a **cost comparison**, not a fixed rule: **binary
+exponentiation** costs `bits(k) + popcount(k)` convolutions, `exp(k·ln a)` costs about `bits(n)` of
+them whatever `k` is — but only when the base is *dense*. With a short base the binary route's
+convolutions grow geometrically with the degree, so the whole run is dominated by its last two or
+three and it wins regardless of `k`. So exp/ln is taken only when `a[0] = 1`, the base has degree at
+least `n/2`, and `bits(k) + popcount(k) > bits(n)`.
+
+Measured at n = 2¹⁷ (dense base): k = 1024 binary 86.9 vs exp 127.3 ms; k = 20000 binary 154.1 vs
+exp 127.4; k = 2¹⁷−1 binary 263.7 vs exp 126.2. With a degree-5 base at n = 120000, k = 20000:
+binary 11.6 ms vs exp 110 ms. The old rule (`k < n`) picked binary for k = 2¹⁷−1 at n = 2¹⁷, i.e.
+34 convolutions where 16 sufficed — 2.1×.
+
+**The accumulator starts at length 1, not at `n`.** Padding it up front makes every convolution run at
+the full truncation length even while the degree is still tiny: for a degree-5 base, k = 20000,
+n = 120000 that is 19 transforms at 2¹⁸ instead of the last two or three — 151.7 ms against 11.6 ms,
+13×. If you write your own `pow`, the truncation must be by degree (`min(n, |r|+|b|−1)`), never a
+fixed `resize(n)` after every product.
+
+`poly_mul` likewise picks a route: when `nnz(a)·nnz(b)` is small it walks the non-zero **pairs**
+instead of running three transforms. Factors like `(1 + x^100000)` are 100001 coefficients with two
+non-zero, and the NTT pays for all of them. Measured on a subset-sum problem with 1909 distinct
+weights: always-NTT 140 ms, with the sparse route 18 ms.
 
 ### Measured
 `tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5:

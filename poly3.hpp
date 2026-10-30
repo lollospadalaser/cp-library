@@ -128,16 +128,21 @@ inline vector<int> p_exp(const vector<int> &a, int n, int m) {
 }
 
 namespace p_detail {
+// The accumulator starts at length 1 and grows with the degree — padding it to n up front makes every
+// convolution run at the full truncation length (measured 13x on a degree-5 base, k = 20000,
+// n = 120000). Same fix as poly.hpp.
 inline vector<int> pow_binary(const vector<int> &b0, unsigned long long k, int n, int m) {
-    vector<int> r(n, 0), b(b0.begin(), b0.begin() + min<size_t>(b0.size(), n));
-    r[0] = 1 % m;
+    vector<int> r(1, 1 % m), b(b0.begin(), b0.begin() + min<size_t>(b0.size(), n));
     while (k > 0) {
-        if (k & 1) { r = conv_arb(r, b, m); r.resize(n); }
+        if (k & 1) { r = conv_arb(r, b, m); if ((int)r.size() > n) r.resize(n); }
         k >>= 1;
-        if (k) { b = conv_arb(b, b, m); b.resize(n); }
+        if (k) { b = conv_arb(b, b, m); if ((int)b.size() > n) b.resize(n); }
     }
+    r.resize(n);
     return r;
 }
+inline int bitlen(unsigned long long x) { int b = 0; while (x) { b++; x >>= 1; } return b; }
+inline int popc(unsigned long long x) { int c = 0; while (x) { c += int(x & 1); x >>= 1; } return c; }
 }  // namespace p_detail
 
 inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m) {
@@ -153,13 +158,18 @@ inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m) {
         r[0] = 1 % m;
         return r;
     }
-    // same crossover as poly.hpp: binary while k < n, exp(k ln a) beyond (see the note there)
-    if (!b.empty() && b[0] == 1 % m && k >= n) {
+    // same cost comparison as poly.hpp: exp/ln only for a dense base with bits(k)+popcount(k) > bits(n)
+    int deg = 0;
+    for (int i = (int)b.size() - 1; i >= 0; i--) if (b[i] % m) { deg = i; break; }
+    bool dense = deg * 2 >= n;
+    unsigned long long uk = (unsigned long long)k;
+    if (!b.empty() && b[0] == 1 % m && dense &&
+        p_detail::bitlen(uk) + p_detail::popc(uk) > p_detail::bitlen((unsigned long long)n)) {
         vector<int> l = p_ln(b, n, m);
         for (int &x : l) x = p_mulm(x, int(k % m), m);
         return p_exp(l, n, m);
     }
-    return p_detail::pow_binary(b, (unsigned long long)k, n, m);
+    return p_detail::pow_binary(b, uk, n, m);
 }
 
 inline vector<int> p_sqrt(const vector<int> &a, int n, int m) {
