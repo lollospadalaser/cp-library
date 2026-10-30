@@ -542,19 +542,22 @@ instead of a data-dependent wrong answer.
 
 ### Decision problems: a zero test needs no CRT
 When all you need is "is this coefficient zero" (string matching, wildcard matching), the three-prime
-rebuild is wasted work: a nonzero value below `p1*p2` cannot be 0 modulo both primes, so two plain
-convolutions plus `(x % p1 == 0 && x % p2 == 0)` is already exact — no Garner, no third prime.
-Measured at n = 2·10⁵ with the wildcard-matching identity (`tests/bench_conv.cpp` style harness):
+rebuild is wasted work. If `p1*p2 | v` and `|v| < p1*p2`, then `v = 0` — so two plain convolutions plus
+`(x ≡ 0 mod p1 && x ≡ 0 mod p2)` is already exact, no Garner and no third prime. Checked numerically:
+2000 random convolutions with coefficients in `[-1000, 1000]`, 81 509 nonzero coefficients, **0
+disagreements** against `conv_ll`.
 
-| strategy | m = 10³ | m = 10⁵ | exact when |
+Measured by `tests/bench_conv.cpp` (indicator arrays, n = 2·10⁵, best of 3):
+
+| strategy | short core | radix-4 core | exact when |
 |---|---|---|---|
-| one prime | 23.8 ms | 49.8 ms | true value < p (for this identity: m <= 14761) |
-| two primes, zero test | 49.3 ms | 107.6 ms | true value < p1*p2 = 1.67e17 (always, for this identity) |
-| `conv_ll` | 76.3 ms | 166.8 ms | always, and returns the values |
+| one prime | 17.5 ms | 11.2 ms | the true coefficient is `< p`; for a 0/1 match count that is always (count ≤ m ≤ 10⁶) |
+| two primes, zero test | 36.7 ms | 25.1 ms | `\|v\| < p1·p2 = 1.67·10¹⁷` |
+| `conv_ll` | 57.0 ms | 40.9 ms | always, and returns the values |
 
-Use `conv_ll` when you also need the actual coefficients (mismatch counts, "at most k" variants) or
-when you would rather not reason about a bound; use the two-prime zero test when you only need a
-yes/no answer and the bound is easy to state.
+Use `conv_ll` when you need the actual coefficients (mismatch counts, "at most k" variants) or when you
+would rather not reason about a bound; use the two-prime zero test when you only need a yes/no answer
+and the bound is easy to state.
 
 ### Constraints worth remembering
 - `conv_arb`: `|coefficient| < 3.9e25` (the CRT modulus / 2) and `|a| + |b| - 1 <= 2^23`.

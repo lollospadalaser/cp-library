@@ -121,6 +121,19 @@ int main() {
         printf("  n = %4d: %7.2f us\n", n, t);
     }
 
+    printf("\nzero test on indicator arrays (string matching), n = 2e5: is a coefficient zero?\n");
+    {
+        int n = 200000;
+        vector<int> a(n), b(n);
+        for (int &x : a) x = int(rng() % 4 == 0);
+        for (int &x : b) x = int(rng() % 4 == 0);
+        vector<long long> la(a.begin(), a.end()), lb(b.begin(), b.end());
+        double t1 = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2]; });
+        double t2 = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2] + conv(a, b, 167772161)[n / 2]; });
+        double t3 = ms_best3([&] { SINK = conv_ll(la, lb)[n / 2]; });
+        printf("  one prime %6.1f ms | two primes, zero test %6.1f ms | conv_ll %6.1f ms\n", t1, t2, t3);
+    }
+
     printf("\nthree-prime path and exact integers, best of 3\n");
     for (int k : {16, 17, 18}) {
         int n = 1 << k;
