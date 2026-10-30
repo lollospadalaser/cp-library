@@ -24,6 +24,21 @@ template <int P> using poly = vector<mint<P>>;
 
 template <int P> poly<P> poly_mul(const poly<P> &a, const poly<P> &b) { return conv(a, b); }
 
+// Drop trailing zero coefficients — the canonical form, and what divmod assumes. [1,1,0,0] and [1,1]
+// are the same polynomial; without this, divmod's "leading coefficient must be non-zero" check
+// rejects perfectly valid input.
+template <int P> poly<P> poly_trim(poly<P> a) {
+    while (!a.empty() && a.back() == mint<P>(0)) a.pop_back();
+    return a;
+}
+
+// a(x) at a single point, by Horner. O(n).
+template <int P> mint<P> poly_eval(const poly<P> &a, mint<P> x) {
+    mint<P> r(0);
+    for (size_t i = a.size(); i-- > 0;) r = r * x + a[i];
+    return r;
+}
+
 template <int P> poly<P> poly_add(const poly<P> &a, const poly<P> &b) {
     poly<P> r(max(a.size(), b.size()));
     for (size_t i = 0; i < r.size(); i++)
@@ -70,8 +85,10 @@ template <int P> poly<P> poly_inv(const poly<P> &a, int n) {
 }
 
 // a = b q + r with deg r < deg b, by inverting the reversed b (one division is one inversion).
-template <int P> pair<poly<P>, poly<P>> poly_divmod(const poly<P> &a, const poly<P> &b) {
-    assert(!b.empty() && b.back() != mint<P>(0) && "poly_divmod: divisor must be non-zero");
+// Trailing zeros are trimmed first, so [1,1,0,0] is accepted as 1 + x.
+template <int P> pair<poly<P>, poly<P>> poly_divmod(const poly<P> &a0, const poly<P> &b0) {
+    poly<P> a = poly_trim(a0), b = poly_trim(b0);
+    assert(!b.empty() && "poly_divmod: divisor must be non-zero");
     int n = int(a.size()), m = int(b.size());
     if (n < m) return {{}, a};
     int d = n - m + 1;
@@ -116,12 +133,33 @@ template <int P> poly<P> poly_exp(const poly<P> &a, int n) {
     return t;
 }
 
+namespace poly_detail {
+// square-and-multiply on an unsigned exponent, truncated to n terms
+template <int P> poly<P> pow_binary(const poly<P> &b0, unsigned long long k, int n) {
+    poly<P> r(n);
+    r[0] = mint<P>(1);
+    poly<P> b(b0.begin(), b0.begin() + min<size_t>(b0.size(), n));
+    while (k > 0) {
+        if (k & 1) { r = conv(r, b); r.resize(n); }
+        k >>= 1;
+        if (k) { b = conv(b, b); b.resize(n); }
+    }
+    return r;
+}
+}  // namespace poly_detail
+
 // a^k mod x^n. Two strategies, and which wins is measurable: binary exponentiation costs
 // O(log k) convolutions, exp(k ln a) costs O(log n) convolutions whatever k is — so binary wins
 // while log k < log n, i.e. while k < n (measured: k = 1024 is 1.4x faster as binary at n = 131072,
 // while k = 10^6 is 1.3x faster as exp/ln). Needs a[0] == 1 for the exp/ln route.
+// A negative k means (1/a)^|k| and needs a[0] != 0.
 template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
     if (n <= 0) return {};
+    if (k < 0) {
+        poly<P> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
+        assert(!b.empty() && b[0] != mint<P>(0) && "poly_pow: a^-k needs a[0] != 0");
+        return poly_detail::pow_binary(poly_inv(b, n), 0ULL - (unsigned long long)k, n);
+    }
     if (k == 0) {                                                       // a^0 = 1, padded to n terms
         poly<P> r(n);
         r[0] = mint<P>(1);
@@ -133,14 +171,7 @@ template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
         for (mint<P> &x : l) x *= mint<P>(k);                           // k is reduced mod P, which is right
         return poly_exp(l, n);
     }
-    poly<P> r{mint<P>(1)};
-    while (k > 0) {
-        if (k & 1) { r = conv(r, b); r.resize(n); }
-        b = conv(b, b); b.resize(n);
-        k >>= 1;
-    }
-    r.resize(n);
-    return r;
+    return poly_detail::pow_binary(b, (unsigned long long)k, n);
 }
 
 // sqrt a by Newton: t <- (t + a/t) / 2. Needs a[0] == 1 (for a[0] = c^2, scale: sqrt(a) = c sqrt(a/c^2)).

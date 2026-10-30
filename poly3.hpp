@@ -26,6 +26,17 @@ inline int p_invm(int a, int m) { return p_powm(a, m - 2, m); }        // m prim
 
 inline vector<int> p_mul(const vector<int> &a, const vector<int> &b, int m) { return conv_arb(a, b, m); }
 
+// drop trailing zeros (the canonical form; divmod needs it), and evaluate at one point by Horner
+inline vector<int> p_trim(vector<int> a, int m) {
+    while (!a.empty() && a.back() % m == 0) a.pop_back();
+    return a;
+}
+inline int p_eval(const vector<int> &a, int x, int m) {
+    long long r = 0;
+    for (size_t i = a.size(); i-- > 0;) r = (r * x + a[i]) % m;
+    return int(r);
+}
+
 inline vector<int> p_add(const vector<int> &a, const vector<int> &b, int m) {
     vector<int> r(max(a.size(), b.size()));
     for (size_t i = 0; i < r.size(); i++)
@@ -71,8 +82,9 @@ inline vector<int> p_inv(const vector<int> &a, int n, int m) {
     return t;
 }
 
-inline pair<vector<int>, vector<int>> p_divmod(const vector<int> &a, const vector<int> &b, int m) {
-    assert(!b.empty() && b.back() % m != 0 && "p_divmod: divisor must be non-zero");
+inline pair<vector<int>, vector<int>> p_divmod(const vector<int> &a0, const vector<int> &b0, int m) {
+    vector<int> a = p_trim(a0, m), b = p_trim(b0, m);
+    assert(!b.empty() && "p_divmod: divisor must be non-zero");
     int n = int(a.size()), d0 = int(b.size());
     if (n < d0) return {{}, a};
     int d = n - d0 + 1;
@@ -115,29 +127,39 @@ inline vector<int> p_exp(const vector<int> &a, int n, int m) {
     return t;
 }
 
+namespace p_detail {
+inline vector<int> pow_binary(const vector<int> &b0, unsigned long long k, int n, int m) {
+    vector<int> r(n, 0), b(b0.begin(), b0.begin() + min<size_t>(b0.size(), n));
+    r[0] = 1 % m;
+    while (k > 0) {
+        if (k & 1) { r = conv_arb(r, b, m); r.resize(n); }
+        k >>= 1;
+        if (k) { b = conv_arb(b, b, m); b.resize(n); }
+    }
+    return r;
+}
+}  // namespace p_detail
+
 inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m) {
     if (n <= 0) return {};
+    vector<int> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
+    for (int &x : b) x = int(x % m);
+    if (k < 0) {                                                        // a^-k = (1/a)^|k|
+        assert(!b.empty() && b[0] != 0 && "p_pow: a^-k needs a[0] != 0");
+        return p_detail::pow_binary(p_inv(b, n, m), 0ULL - (unsigned long long)k, n, m);
+    }
     if (k == 0) {                                                       // a^0 = 1, padded to n terms
         vector<int> r(n, 0);
         r[0] = 1 % m;
         return r;
     }
-    vector<int> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
-    for (int &x : b) x = int(x % m);
     // same crossover as poly.hpp: binary while k < n, exp(k ln a) beyond (see the note there)
     if (!b.empty() && b[0] == 1 % m && k >= n) {
         vector<int> l = p_ln(b, n, m);
         for (int &x : l) x = p_mulm(x, int(k % m), m);
         return p_exp(l, n, m);
     }
-    vector<int> r{1 % m};
-    while (k > 0) {
-        if (k & 1) { r = conv_arb(r, b, m); r.resize(n); }
-        if (k > 1) { b = conv_arb(b, b, m); b.resize(n); }
-        k >>= 1;
-    }
-    r.resize(n);
-    return r;
+    return p_detail::pow_binary(b, (unsigned long long)k, n, m);
 }
 
 inline vector<int> p_sqrt(const vector<int> &a, int n, int m) {
