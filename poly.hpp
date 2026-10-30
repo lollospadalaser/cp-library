@@ -10,8 +10,11 @@
 //   poly_pow(a, k, n)                          // a^k mod x^n
 //   poly_sqrt(a, n)                            // sqrt a mod x^n        needs a[0] == 1
 //   bostan_mori(p, q, k)                       // [x^k] p(x)/q(x), k up to 1e18
-// Uses whichever conv core is loaded (conv.hpp or conv_fast.hpp). poly3.hpp is the same API for a
-// modulus that is not NTT-friendly. Everything here needs P prime (there must be inverses).
+// Uses whichever conv core is loaded (conv.hpp or conv_fast.hpp). The default is the short radix-2
+// core; putting `#include "conv_fast.hpp"` before this file swaps in the radix-4 one — measured 1.41x
+// on a single 2^18 multiply (19.0 -> 13.5 ms) and 1.8x on a convolution-heavy problem, at the cost of
+// the longer core. poly3.hpp is the same API for a modulus that is not NTT-friendly. Everything here
+// needs P prime (there must be inverses).
 #include <cassert>
 #include <utility>
 #include <vector>
@@ -83,7 +86,11 @@ template <int P> poly<P> poly_deriv(const poly<P> &a) {                 // (a_i 
     return r;
 }
 
-template <int P> poly<P> poly_integ(const poly<P> &a) {                 // a_i x^(i+1) / (i+1)
+// a_i x^(i+1) / (i+1). Dividing by i+1 needs i+1 invertible mod P, so the degree must stay below
+// P-1; past that the coefficient is undefined (silently 0 under -DNDEBUG, which is why this is an
+// assert and not a comment). poly_ln, poly_exp and poly_pow inherit the same limit.
+template <int P> poly<P> poly_integ(const poly<P> &a) {
+    assert(a.size() < (size_t)P && "poly_integ: need every i+1 < P, so keep the length below P");
     poly<P> r(a.size() + 1);
     for (size_t i = 0; i < a.size(); i++) r[i + 1] = a[i] * mint<P>((long long)i + 1).inv();
     return r;
