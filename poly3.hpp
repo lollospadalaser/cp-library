@@ -116,8 +116,12 @@ inline vector<int> p_exp(const vector<int> &a, int n, int m) {
 }
 
 inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m) {
-    if (k == 0) return vector<int>{1 % m};
     if (n <= 0) return {};
+    if (k == 0) {                                                       // a^0 = 1, padded to n terms
+        vector<int> r(n, 0);
+        r[0] = 1 % m;
+        return r;
+    }
     vector<int> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
     for (int &x : b) x = int(x % m);
     if (!b.empty() && b[0] == 1 % m && k >= 64) {

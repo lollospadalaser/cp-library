@@ -119,8 +119,12 @@ template <int P> poly<P> poly_exp(const poly<P> &a, int n) {
 // a^k mod x^n. For a[0] == 1 and large k it goes through exp(k ln a) — one exp instead of log k
 // multiplications; otherwise binary exponentiation, which works for any constant term.
 template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
-    if (k == 0) return poly<P>{mint<P>(1)};
     if (n <= 0) return {};
+    if (k == 0) {                                                       // a^0 = 1, padded to n terms
+        poly<P> r(n);
+        r[0] = mint<P>(1);
+        return r;
+    }
     poly<P> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
     if (!b.empty() && b[0] == mint<P>(1) && k >= 64) {
         poly<P> l = poly_ln(b, n);

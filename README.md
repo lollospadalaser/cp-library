@@ -598,7 +598,8 @@ auto c = bostan_mori(p, q, k);   // [x^k] p(x)/q(x) — k-th term of a recurrenc
 | `bostan_mori` | `q[0] ≠ 0` | the recurrence must be defined at `k = 0` |
 
 Every precondition is asserted, because these are the only places these functions can silently be
-nonsense.
+nonsense. Every operation returns **exactly `n` coefficients** (padded with zeros), including
+`poly_pow(a, 0, n)` — so you can always index up to `n-1` without checking the size.
 
 ### Measured
 `tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5:
