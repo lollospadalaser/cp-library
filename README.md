@@ -9,7 +9,9 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `seg.hpp` | — | `SegTree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
 | `lazy_seg.hpp` | — | `LazySegTree<Info, Tag>`: the above plus range updates |
 | `conv.hpp` | `conv_fast.hpp` | `conv`: convolution modulo a friendly prime |
-| `poly.hpp` | — | `poly_inv/ln/exp/pow/sqrt`, `poly_divmod`, `bostan_mori`: polynomial operations, friendly prime |
+| `poly.hpp` | — | `poly_inv/ln/exp/pow`, `poly_mul`, `poly_add/sub/deriv/integ/trim/eval`: polynomial operations, friendly prime — 150 lines |
+| `poly_extra.hpp` | — | `poly_divmod`, `poly_sqrt`, `bostan_mori`: the operations a contest template rarely needs, built on `poly.hpp` |
+| `xor.hpp` | — | `xor_conv(a, b)` and `wht`: XOR convolution via the Walsh-Hadamard transform |
 | `poly3.hpp` | — | the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |

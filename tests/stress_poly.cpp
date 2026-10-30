@@ -23,6 +23,7 @@
 #include "conv_fast.hpp"      // must come first: poly.hpp then builds on that core
 #endif
 #include "poly.hpp"
+#include "poly_extra.hpp"
 
 #include <algorithm>
 #include <cstdio>
