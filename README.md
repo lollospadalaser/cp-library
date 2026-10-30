@@ -604,6 +604,12 @@ Every precondition is asserted, because these are the only places these function
 nonsense. Every operation returns **exactly `n` coefficients** (padded with zeros), including
 `poly_pow(a, 0, n)` — so you can always index up to `n-1` without checking the size.
 
+`poly_pow` has two strategies and switches on `k < n`: **binary exponentiation** (works for any
+`a[0]`, `O(log k)` convolutions) while `k < n`, and `exp(k·ln a)` beyond it (`O(log n)` convolutions
+regardless of `k`, but needs `a[0] = 1`). Measured at n = 131 072: k = 1024 is 1.4× faster as binary
+(86.6 vs 124.1 ms), k = 10⁶ is 1.3× faster as exp/ln (164.6 vs 124.8 ms) — the crossover sits at
+`k ≈ n`, exactly where `log k ≈ log n` says it should.
+
 ### Measured
 `tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5:
 

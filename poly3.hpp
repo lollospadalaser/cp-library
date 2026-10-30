@@ -124,7 +124,8 @@ inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m) {
     }
     vector<int> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
     for (int &x : b) x = int(x % m);
-    if (!b.empty() && b[0] == 1 % m && k >= 64) {
+    // same crossover as poly.hpp: binary while k < n, exp(k ln a) beyond (see the note there)
+    if (!b.empty() && b[0] == 1 % m && k >= n) {
         vector<int> l = p_ln(b, n, m);
         for (int &x : l) x = p_mulm(x, int(k % m), m);
         return p_exp(l, n, m);

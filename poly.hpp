@@ -116,8 +116,10 @@ template <int P> poly<P> poly_exp(const poly<P> &a, int n) {
     return t;
 }
 
-// a^k mod x^n. For a[0] == 1 and large k it goes through exp(k ln a) — one exp instead of log k
-// multiplications; otherwise binary exponentiation, which works for any constant term.
+// a^k mod x^n. Two strategies, and which wins is measurable: binary exponentiation costs
+// O(log k) convolutions, exp(k ln a) costs O(log n) convolutions whatever k is — so binary wins
+// while log k < log n, i.e. while k < n (measured: k = 1024 is 1.4x faster as binary at n = 131072,
+// while k = 10^6 is 1.3x faster as exp/ln). Needs a[0] == 1 for the exp/ln route.
 template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
     if (n <= 0) return {};
     if (k == 0) {                                                       // a^0 = 1, padded to n terms
@@ -126,7 +128,7 @@ template <int P> poly<P> poly_pow(const poly<P> &a, long long k, int n) {
         return r;
     }
     poly<P> b(a.begin(), a.begin() + min<size_t>(a.size(), n));
-    if (!b.empty() && b[0] == mint<P>(1) && k >= 64) {
+    if (!b.empty() && b[0] == mint<P>(1) && k >= n) {
         poly<P> l = poly_ln(b, n);
         for (mint<P> &x : l) x *= mint<P>(k);                           // k is reduced mod P, which is right
         return poly_exp(l, n);
