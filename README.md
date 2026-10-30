@@ -12,7 +12,8 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `poly.hpp` | — | `poly_inv/ln/exp/pow`, `poly_mul`, `poly_add/sub/deriv/integ/trim/eval`: polynomial operations, friendly prime — 150 lines |
 | `poly_extra.hpp` | — | `poly_divmod`, `poly_sqrt`, `bostan_mori`: the operations a contest template rarely needs, built on `poly.hpp` |
 | `xor.hpp` | — | `xor_conv(a, b)` and `wht`: XOR convolution via the Walsh-Hadamard transform |
-| `poly3.hpp` | — | the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
+| `poly3.hpp` | — | the same operations for a modulus that is not NTT-friendly (1e9+7, …) — 173 lines, same sparse-multiply and pow rules |
+| `poly3_extra.hpp` | — | `p_divmod`, `p_sqrt`, `bostan_mori` for that modulus |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |

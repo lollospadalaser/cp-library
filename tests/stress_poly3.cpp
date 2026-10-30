@@ -5,6 +5,7 @@
 // Run:    ./stress_poly3 [scale]
 #include "poly3.hpp"
 #include "poly_extra.hpp"
+#include "poly3_extra.hpp"
 #include "poly.hpp"
 
 #include <cstdio>
