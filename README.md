@@ -17,6 +17,7 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
+| `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -661,3 +662,97 @@ That is the case for having it in the library: `O(d log d log k)` instead of `O(
   `ln(exp a) = a`, `s² = a`, `pow` against repeated squaring, `bostan_mori` against a recurrence DP,
   plus `n = 1`, `n = 4095/4096`, polynomials longer than `n`, and all-zero inputs.
 - `./bench_poly` — the two tables above.
+
+## Geometry (geo.hpp)
+
+`geo.hpp` — 2D predicates over **integer** coordinates, exact, 160 lines. Every geometric question in
+contest geometry is a comparison of a *sign*, and a sign computed in `ll` silently lies: at
+|coord| ≤ 10⁹ one difference-product is 4·10¹⁸ (fits), two summed are 8·10¹⁸ (barely), and anything
+that squares one of those is gone. `geo.hpp` widens every product to `__int128`, so `orient() == 0`
+means *exactly* zero and no epsilon appears anywhere. The documented bound is |coord| ≤ 2³¹−1, where the
+widest int64 quantity (the `c` of a `perp_bisector`, 2·M²) still fits; at M = 2³¹ `line_of` overflows and
+`perp_bisector`'s narrowing to `ll` truncates *silently*. Constructed points (circle intersections,
+angles, distances) are a separate concern and are not in this header.
+
+### Members
+
+| member | meaning |
+|---|---|
+| `Pt{x,y}`, `dot`, `cross` | `cross(u,v) = u.x·v.y − u.y·v.x`, in `__int128`; `len2()` = squared distance |
+| `orient(a,b,c)` | +1 if `c` is left of `a→b`, −1 right, 0 collinear |
+| `on_seg(a,b,p)` | `p` on the **closed** segment `ab`; `a == b` allowed |
+| `seg_int(a,b,c,d)` | 0 disjoint, 1 proper crossing, 2 touching/overlapping |
+| `Line{a,b,c}` = `a·x + b·y + c = 0` | `line_of(p,q)`, `perp_bisector(p,q)`, `same_line(l,m)`, `line_sgn(l,p)` |
+| `QPt{x,y,d}` | exact rational point `(x/d, y/d)`, `d > 0`, reduced — what `line_inter` returns |
+| `line_inter(l,m,out)` | `false` iff the lines are parallel (identical included), else the exact meeting point |
+| `area2(poly)` | signed doubled area (shoelace), positive counter-clockwise |
+| `convex_hull(pts, keep_collinear=false)` | monotone chain, CCW, strictly convex, first point not repeated; all-collinear input gives the segment (both endpoints, or every distinct point when `keep_collinear`) |
+| `in_poly(poly,p)` | 0 outside, 1 strictly inside, 2 on the boundary |
+| `polar_sort(v)` | by angle around the origin, CCW from +x, same-ray points nearest first |
+
+Three invariants carry the whole header:
+
+- `cross(u,v) == 0` ⇔ `u ∥ v`; `|cross(u,v)|` = area of the parallelogram spanned by `u,v` = twice the
+  triangle. So parallelism, collinearity and degeneracy are one test at degree 2 — never write
+  `dot² == |u|²·|v|²` (degree 4, overflows `ll` at 4·10⁹ differences).
+- A normalised `Line` triple is **unique per line** (`gcd(|a|,|b|,|c|) = 1`, then sign fixed by
+  `a > 0` or `a == 0 && b > 0`), so "same line" is `==` on three integers. `same_line` normalises both
+  arguments itself; `line_inter` returning `false` is already the parallel case, so no caller ever
+  needs to compute that gcd for a decision.
+- Two lines that are not parallel always meet, so most existence questions ("is there a centre with
+  these two distance equalities", "do these bisectors meet") need no case analysis at all — the
+  intersection either exists or the system is singular.
+
+`line_sgn(l,p)` is the sign of the *canonical* `a·x + b·y + c`, and normalisation fixes the global sign,
+so for `l = line_of(p,q)` it equals `orient(p,q,X)` for some lines and its negative for others: it is the
+half-plane test, never "left of the directed line" (that is `orient`). Using it as if it were `orient`
+clips the wrong side — it cost a wrong answer on CGL_4_C during verification. `line_of`/`perp_bisector`
+abort on `p == q` in every build: without the hard gate a `-DNDEBUG` build produced `{0,0,0}`, the whole
+plane, and every later predicate answered from it.
+
+### Example: ABC467 D (`example_geo.cpp`)
+
+Two circles with a common centre through `P,Q` and `R,S` exist iff the perpendicular bisectors of `PQ`
+and `RS` meet. That is four lines of code:
+
+```cpp
+Line l1 = perp_bisector(p, q), l2 = perp_bisector(r, s);
+QPt o;
+bool ok = line_inter(l1, l2, o) || same_line(l1, l2);
+```
+
+Without the header the same problem is usually written as `dot(a,b)² == len(a)·len(b)`; that form is
+degree 4, wraps at `ll`, and reports a *phantom* "parallel" whenever the true cross is ≡ 0 mod 2³²
+(measured: 2 hand-built cases inside the stated coordinate bounds printed the wrong answer while 8 000
+random full-range cases agreed with the truth).
+
+### What is deliberately not here
+
+Integer-only. Anything that constructs a non-lattice point (circle–line, circle–circle, circumcentre of
+real coordinates), anything that needs a distance comparison in floating point, and the heavy polygon
+machinery (half-plane intersection, polygon clipping, area of a union, minimum enclosing circle) does
+not belong in a header that promises exactness — it belongs in a second file with `long double` and a
+documented epsilon policy.
+
+### Tests
+
+- `python3 tests/stress_geo.py <binary> [scale]` — differential fuzz against exactly computed
+  references that use a **different method per predicate**: parametric `Fraction` solve vs `orient()`
+  side tests for `seg_int`; an explicit rational x-intersection ray cast with a `[y1,y2)` convention vs
+  the cross-sign test with a `(a.y>p.y) != (b.y>p.y)` convention for `in_poly`; an angular-gap
+  extreme-point test plus `Fraction` ordering vs monotone chain for both `convex_hull` modes; 2×2 Cramer
+  with `Fraction` vs normalised triples for the lines; pairwise exact cross monotonicity for
+  `polar_sort`. Coordinate regimes: |c| ≤ 3, |c| ≤ 8, a small grid, ±10⁹ with 2³⁰-scale values, and
+  full-range random, plus a block of deliberately all-collinear and duplicate-heavy hull inputs.
+  Measured: 64 835 cases, 0 mismatches at `-O2`; 6 515 cases, 0 mismatches and no ASan/UBSan diagnostic.
+  Mutation check: deleting the all-collinear guard from a copy of the header turns this run red
+  (114 mismatches at scale 60) — the test actually holds that line.
+- `example_geo.cpp` also cross-checks 9 000 random cases plus two overflow-adversarial cases against a
+  `Fraction` reference (0 mismatches).
+- Independent second opinion (different author, own oracle: gift wrapping for the hull, winding number
+  for `in_poly`, the trapezoid formula for the area, `Fraction` everywhere): 220 530 cases across three
+  seeds, 0 mismatches; ASan+UBSan clean. That pass is what found the `keep_collinear` duplicate-vertex
+  bug on all-collinear input and the missing `-DNDEBUG` gates, both fixed here.
+- Judge proof: 13 AOJ CGL problems (`CGL_1_A/1_B/1_C/2_A/2_B/2_C/3_A/3_B/3_C/4_A/4_B/4_C/5_A`), 21
+  official samples, all passing on this header — including `CGL_4_A` (`keep_collinear = true`), `CGL_4_B`
+  (calipers on `dist2`) and `CGL_5_A` (closest pair with exact integer distances).
