@@ -665,7 +665,7 @@ That is the case for having it in the library: `O(d log d log k)` instead of `O(
 
 ## Geometry (geo.hpp)
 
-`geo.hpp` — 2D predicates over **integer** coordinates, exact, 160 lines. Every geometric question in
+`geo.hpp` — 2D predicates over **integer** coordinates, exact, 179 lines. Every geometric question in
 contest geometry is a comparison of a *sign*, and a sign computed in `ll` silently lies: at
 |coord| ≤ 10⁹ one difference-product is 4·10¹⁸ (fits), two summed are 8·10¹⁸ (barely), and anything
 that squares one of those is gone. `geo.hpp` widens every product to `__int128`, so `orient() == 0`
@@ -726,6 +726,37 @@ degree 4, wraps at `ll`, and reports a *phantom* "parallel" whenever the true cr
 (measured: 2 hand-built cases inside the stated coordinate bounds printed the wrong answer while 8 000
 random full-range cases agreed with the truth).
 
+### Speed and length (measured, `tests/bench_geo.cpp`)
+
+Same input, same process, best of 5, M5. The references are the real KACTL/Boboge sources, pasted in and
+compiled side by side (macros expanded, nothing else changed).
+
+| workload | `geo.hpp` | reference | note |
+|---|---|---|---|
+| `seg_int`, 2·10⁶ pairs | **5.4 ns** | Boboge `checkcapSegSeg` 6.3 ns · KACTL `segInter` 11.5 ns | mine returns 0/1/2; Boboge returns the same; KACTL builds a `vector`/`set` of points |
+| `in_poly`, 16-gon, 2·10⁶ queries | **16.7 ns** | KACTL 15.7 ns · Boboge 40.1 ns | exact integer, no eps |
+| `convex_hull`, 10⁵ points | **4.96 ms** | KACTL `convexHull` 4.66 ms | same hull (29 vertices); mine also dedupes and handles collinear input |
+| `area2`, 10⁶ vertices | **0.3 ns** | KACTL `polygonArea2` 0.2 ns | KACTL accumulates in `ll` and wraps on a long polygon; this one is `__int128` |
+| `polar_sort`, 10⁵ points | **5.6 ms** | `atan2` comparator 21.0 ms | 3.8× faster and exact (no `atan2`, no eps) |
+| `line_inter`, 2·10⁶ pairs | **478 ns** | `long double` Cramer 1.2 ns | the exact rational result + `gcd` reduction is what it costs; `lx()`/`ly()` are 2 divisions |
+
+Per-routine code size (lines, comments excluded): `seg_int` 7, `in_poly` 10, `line_inter` 9, `area2` 5,
+`convex_hull` 19, `polar_sort` 10, `on_seg` 3, `orient` 1, `norm_line` 6 — 179 lines for the whole header
+against 39 (KACTL `Point.h`) + 40 (`SegmentIntersection.h`) + 33 (`InsidePolygon.h`) + 43 (`ConvexHull.h`)
+for the same coverage, and the KACTL versions are templated on `Point<T>` and carry no normalised lines.
+
+Three shapes were taken from the templates because they are both shorter and faster: the two-pass hull
+buffer (`s = --t` shares one array between the passes, which also removes the `pop_back` bookkeeping), the
+hoisted-last-term shoelace (no `%` per edge), and computing each edge's cross once in `in_poly` and
+reusing it for both the boundary test and the side test. Two hot spots were fixed with measurements, not
+guesses: `norm_line`'s gcd moved from `__int128` to `int64` (160 → 55 ns per `line_of`) and `igcd` became
+a binary gcd because 128-bit `%` is a libcall (`line_inter` 745 → 478 ns; the residues mod `det` before
+the gcd are worth another 20%).
+
+What is deliberately NOT optimized: `line_inter` keeps its exact reduced result instead of a 1.2 ns
+`long double` one. That ratio is the price of exactness, and it buys "two intersections that should be
+equal compare equal" — the property that makes this header usable for decisions rather than for printing.
+
 ### What is deliberately not here
 
 Integer-only. Anything that constructs a non-lattice point (circle–line, circle–circle, circumcentre of
@@ -750,9 +781,15 @@ documented epsilon policy.
 - `example_geo.cpp` also cross-checks 9 000 random cases plus two overflow-adversarial cases against a
   `Fraction` reference (0 mismatches).
 - Independent second opinion (different author, own oracle: gift wrapping for the hull, winding number
-  for `in_poly`, the trapezoid formula for the area, `Fraction` everywhere): 220 530 cases across three
+  for `in_poly`, the trapezoid formula for the area, `Fraction` everywhere): 294 040 cases across four
   seeds, 0 mismatches; ASan+UBSan clean. That pass is what found the `keep_collinear` duplicate-vertex
   bug on all-collinear input and the missing `-DNDEBUG` gates, both fixed here.
+- `tests/bench_geo.cpp` — the table in "Speed and length" above, with a checksum so nothing is optimized
+  away, and an answer-by-answer comparison against each reference (2 000 000/2 000 000 segments, 2 000 000
+  point-in-polygon answers, identical hull sizes, identical areas).
+- What comes next, in plain words, is `geometry-roadmap.md`: one entry per missing primitive (what the
+  object is, the problem shape, the idea, the size, the trap, an AOJ problem to practice on), so each one
+  can be added after it has been studied rather than blind-copied.
 - Judge proof: 13 AOJ CGL problems (`CGL_1_A/1_B/1_C/2_A/2_B/2_C/3_A/3_B/3_C/4_A/4_B/4_C/5_A`), 21
   official samples, all passing on this header — including `CGL_4_A` (`keep_collinear = true`), `CGL_4_B`
   (calipers on `dist2`) and `CGL_5_A` (closest pair with exact integer distances).
