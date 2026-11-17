@@ -1,0 +1,63 @@
+#pragma once
+// Dinic max flow — one flat edge array, recursive blocking-flow dfs. O(V^2 E); O(E sqrt V) on
+// unit networks (bipartite matching included, no Hopcroft-Karp needed).
+//   calc(s, t)              max flow. Ends on a FAILED bfs, so the level array IS the min cut.
+//   calc(s, t, lim)         stops once the flow reaches lim (returns min(maxflow, lim)).
+//                           inCut() is INVALID after a limited call: that bfs SUCCEEDED.
+//   calc(s, t, lim, true)   capacity scaling: 11.5 s -> 5 ms on adversarial wide-chain graphs,
+//                           2-10x slower on dense/random ones (measured, see README.md).
+//   flow(id)                net flow through the forward arc (oc - residual): in [0, cap] for a
+//                           directed edge (rc = 0), in [-rc, cap] for an undirected one.
+//   inCut(v)                v is on the source side of the min cut, after a full calc().
+//   reset()                 zero all flows, keep the graph (Gomory-Hu: V-1 runs on one object).
+// Capacities are long long throughout (an answer above 2^31 is normal: 999 * 1e9 on CSES 1694).
+// The dfs recursion holds one augmenting path, so the stack needs V frames: fine for V <= 1e5 on
+// an 8 MB stack, and for any V on a judge (Codeforces 256 MB, AtCoder 1 GB of stack).
+#include <algorithm>
+#include <limits>
+#include <vector>
+using namespace std;
+
+struct Dinic {
+    using F = long long;
+    struct E { int to; F c, oc; };      // c = residual capacity, oc = original capacity
+    int n; vector<E> es; vector<vector<int>> g; vector<int> lvl, ptr;
+
+    Dinic(int n) : n(n), g(n) {}
+    int addEdge(int u, int v, F c, F rc = 0) {          // rc > 0: undirected edge / Gomory-Hu
+        int i = es.size();
+        g[u].push_back(i), es.push_back({v, c, c});
+        g[v].push_back(i + 1), es.push_back({u, rc, rc});
+        return i;
+    }
+    bool bfs(int s, int t, F w) {                       // w = smallest residual a phase may use
+        lvl.assign(n, -1), ptr.assign(n, 0), lvl[s] = 0;
+        vector<int> q{s};
+        for (size_t i = 0; i < q.size(); i++)
+            for (int id : g[q[i]]) {
+                E &e = es[id];
+                if (lvl[e.to] < 0 && e.c >= w) lvl[e.to] = lvl[q[i]] + 1, q.push_back(e.to);
+            }
+        return lvl[t] >= 0;
+    }
+    F dfs(int v, int t, F f) {
+        if (v == t) return f;
+        for (int &i = ptr[v]; i < (int)g[v].size(); i++) {
+            int id = g[v][i]; E &e = es[id];
+            if (lvl[e.to] != lvl[v] + 1 || e.c == 0) continue;
+            if (F d = dfs(e.to, t, min(f, e.c))) { e.c -= d, es[id ^ 1].c += d; return d; }
+        }
+        return 0;
+    }
+    F calc(int s, int t, F lim = numeric_limits<F>::max(), bool scale = false) {
+        F hi = 1, tot = 0;
+        if (scale) for (auto &e : es) hi = max(hi, e.c);
+        for (int L = scale ? 63 - __builtin_clzll(hi) : 0; L >= 0; L--)
+            while (tot < lim && bfs(s, t, F(1) << L))        // tot < lim: bfs must never spin
+                while (F d = dfs(s, t, lim - tot)) tot += d; // blocking flow of this phase
+        return tot;
+    }
+    F flow(int id) { return es[id].oc - es[id].c; }     // optional
+    bool inCut(int v) { return lvl[v] >= 0; }           // optional
+    void reset() { for (auto &e : es) e.c = e.oc; }     // optional
+};

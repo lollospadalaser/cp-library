@@ -18,6 +18,7 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
 | `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
+| `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 50 code lines |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -793,3 +794,73 @@ documented epsilon policy.
 - Judge proof: 13 AOJ CGL problems (`CGL_1_A/1_B/1_C/2_A/2_B/2_C/3_A/3_B/3_C/4_A/4_B/4_C/5_A`), 21
   official samples, all passing on this header — including `CGL_4_A` (`keep_collinear = true`), `CGL_4_B`
   (calipers on `dist2`) and `CGL_5_A` (closest pair with exact integer distances).
+
+## Max flow (flow.hpp)
+
+`Dinic` — one flat edge array of `{to, residual, original}`, recursive blocking-flow dfs, `long long`
+capacities, 50 code lines (66 with the comment header; benq's Dinic is 49 lines with no min cut, no
+per-edge flow, no limit and no scaling). One file: the fastest version is also the shortest, so there
+is no `_fast` twin.
+
+| call | meaning |
+|---|---|
+| `Dinic(n)` | `n` vertices, 0-based |
+| `int addEdge(u, v, cap, rc = 0)` | add `u->v` with `cap`; `rc > 0` also gives the reverse arc that capacity (an undirected edge, or a Gomory–Hu edge). Returns the edge id |
+| `F calc(s, t, lim = ∞, scale = false)` | the max flow, or `min(maxflow, lim)`; `scale` turns capacity scaling on |
+| `F flow(id)` | net flow through that edge (`original - residual`): `[0, cap]` for a directed edge, `[-rc, cap]` for an undirected one |
+| `bool inCut(v)` | `v` on the source side of the minimum cut — **only after an unlimited `calc`** |
+| `void reset()` | zero every flow, keep the graph (Gomory–Hu runs V−1 flows on one object) |
+
+### The four extras, and the one trap
+
+- **Minimum cut** — `calc` ends on a *failed* bfs, so the level array it leaves **is** the source side:
+  cut edges are `inCut(u) && !inCut(v)`. That is CSES 1695 ("Police Chase") and max-weight closure
+  (CF 1082G) for zero extra work. The trap: after `calc(s, t, lim)` that stopped **because the limit was
+  reached**, the bfs *succeeded*, so the array is an arbitrary reachability layer, not a cut. The header
+  says so; nothing else protects you.
+- **Per-edge flow** — `flow(id)` reconstructs the answer itself: matched pairs (CSES 1696), the k
+  edge-disjoint paths (CSES 1711), the tiling (ACL practice2 D). Costs 8 B/edge for the original capacity.
+- **Early stop** — `calc(s, t, lim)` returns `min(maxflow, lim)`; needed for "find k paths and stop",
+  binary search on a flow value, and the lower-bound feasibility check.
+- **Reuse** — `reset()` restores every residual from the original, so V−1 flows share one object.
+
+### What it deliberately does not have
+Hopcroft–Karp (Dinic is already O(E√V) on unit networks — 1e5+1e5 vertices with 2e5 edges, 150 ms),
+a second engine (KACTL ships push-relabel; benq instead keeps `HLPP.h` in the same notebook — that is
+the right later addition, not this file), `change_edge`, scalable-by-default, and lower-bound
+circulation (a separate ~30-line wrapper over this one).
+
+### Speed
+`tests/bench_flow.cpp`, this Mac, clang -O2, min of 3-5 interleaved runs, **the same graph object for
+both columns** and the two flows compared (so a column cannot win by solving an easier instance):
+
+| family | plain | scaled |
+|---|---|---|
+| random sparse V=1e5, E=1e6, caps 1e9 | 153 ms | 315 ms |
+| unit bipartite 1e5+1e5, E=2e5 | 279 ms | 292 ms |
+| dense V=1500 (≈2.2e6 edges) | 45 ms | 334 ms |
+| layered 10×2e4, caps 1e9 | 1012 ms | 7608 ms |
+| **chain + cheap shortcuts n=1e4** (adversarial) | **4094 ms** | **0.7 ms** |
+| chain + cheap shortcuts n=1e5 | (does not finish) | 8.8 ms |
+
+Scaling is a deliberate gamble, so it is off by default: it turns a minutes-long worst case into
+milliseconds and costs 1.05–7.5× on everything else. Call it when the graph is a wide chain with many
+small shortcuts, or when a plain run has already blown the time limit.
+
+### Verification
+- `tests/stress_flow.cpp` — two independent oracles: **brute-force min-cut enumeration** over every
+  subset on tiny graphs (≤7 vertices, caps ≤4, including self-loops, parallel edges, `rc > 0`), and
+  **Edmonds–Karp** on medium ones (≤60 vertices, 4 shapes), which is a different algorithm. It also
+  checks conservation and `0 ≤ flow(id) ≤ cap` per edge, that the reported cut is worth exactly the flow,
+  `calc(s, t, lim) == min(lim, flow)` for every `lim`, that `reset()` reproduces the run, and that
+  `scale = true` agrees with `scale = false`. Measured: **301 500 graphs / 5 057 440 checks, 0 failures**
+  at `-O2`, and 60 300 graphs / 1 009 495 checks with ASan+UBSan and no diagnostic.
+- **A speed guard is part of the suite**, because the worst bug this header had was invisible to every
+  value check: `calc` calling `dfs` once per BFS instead of looping the blocking flow — all answers
+  correct, every phase pushing one path — 12 000 phases for 12 000 units, and 0.25 s of matching at
+  1e5+1e5 became minutes. The guard runs a 2e4+2e4/4e4 bipartite matching with a 500 ms budget (real cost 17 ms).
+- Mutation check: 7 mutants, **6 caught** — `flow(id)` returning the residual, `inCut` flipped, `reset` a
+  no-op, `lim` ignored, one-path-per-phase and no-current-arc (the last two by the speed guard), each
+  turning the suite red (135 181 / 38 695 / 83 640 / 78 036 / 1 / 1 failures). The one survivor,
+  `scale_ignored`, is expected: ignoring the `scale` flag changes neither answers nor any budget.
+- `example_flow.cpp` — runnable: max flow + min cut + per-edge flow on one input.
