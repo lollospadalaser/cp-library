@@ -149,6 +149,18 @@ int main(int argc, char **argv) {
         if (d.calc(s, t, LLONG_MAX, true) != want && ++bad < 6) printf("EK/SCALE MISMATCH\n");
     }
 
+    // ---------- contract edges the fuzz loops cannot reach
+    { Dinic d(3);                                   // inCut before any calc: all false, no crash
+      d.addEdge(0, 1, 4);
+      checks += 3;
+      if (d.inCut(0) || d.inCut(1) || d.inCut(2)) { if (++bad < 6) printf("INCUT BEFORE CALC not false\n"); } }
+    for (int lim : {0, 5, -1}) {                    // s == t is 0, never the limit
+        Dinic d(4); d.addEdge(0, 1, 7);
+        checks++;
+        ll got = lim < 0 ? d.calc(2, 2) : d.calc(2, 2, lim);
+        if (got != 0 && ++bad < 6) printf("s==t returned %lld (lim=%d)\n", got, lim);
+    }
+
     // ---------- speed guard: the one bug class a value test cannot see. If a phase pushed a single
     // augmenting path instead of the whole blocking flow, this matching goes from ~0.2 s to minutes.
     {

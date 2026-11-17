@@ -10,10 +10,12 @@
 //                           directed edge (rc = 0), in [-rc, cap] for an undirected one.
 //   inCut(v)                v is on the source side of the min cut, after a full calc().
 //   reset()                 zero all flows, keep the graph (Gomory-Hu: V-1 runs on one object).
-// Capacities are long long throughout (an answer above 2^31 is normal: 999 * 1e9 on CSES 1694).
+// Capacities are long long throughout (an answer above 2^31 is normal: 999 * 1e9 on CSES 1694);
+// negative or rc<0 is a caller bug (debug assert), s == t returns 0.
 // The dfs recursion holds one augmenting path, so the stack needs V frames: fine for V <= 1e5 on
 // an 8 MB stack, and for any V on a judge (Codeforces 256 MB, AtCoder 1 GB of stack).
 #include <algorithm>
+#include <cassert>
 #include <limits>
 #include <vector>
 using namespace std;
@@ -23,8 +25,9 @@ struct Dinic {
     struct E { int to; F c, oc; };      // c = residual capacity, oc = original capacity
     int n; vector<E> es; vector<vector<int>> g; vector<int> lvl, ptr;
 
-    Dinic(int n) : n(n), g(n) {}
+    Dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n) {}
     int addEdge(int u, int v, F c, F rc = 0) {          // rc > 0: undirected edge / Gomory-Hu
+        assert(c >= 0 && rc >= 0);                      // negative capacity is a caller bug
         int i = es.size();
         g[u].push_back(i), es.push_back({v, c, c});
         g[v].push_back(i + 1), es.push_back({u, rc, rc});
@@ -50,6 +53,7 @@ struct Dinic {
         return 0;
     }
     F calc(int s, int t, F lim = numeric_limits<F>::max(), bool scale = false) {
+        if (s == t) return 0;                           // otherwise dfs(s) returns the limit
         F hi = 1, tot = 0;
         if (scale) for (auto &e : es) hi = max(hi, e.c);
         for (int L = scale ? 63 - __builtin_clzll(hi) : 0; L >= 0; L--)

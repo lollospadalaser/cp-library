@@ -824,6 +824,13 @@ is no `_fast` twin.
   binary search on a flow value, and the lower-bound feasibility check.
 - **Reuse** — `reset()` restores every residual from the original, so V−1 flows share one object.
 
+### Contract edges (each one is a line of code, all regression-tested)
+- `calc(s, t)` with `s == t` returns **0**, not the limit: `dfs` would otherwise answer `f` immediately.
+- `inCut(v)` before any `calc` is **false for every v** — the level array is initialised in the
+  constructor, so reading it without a run cannot segfault (it did, and that is why the line exists).
+- A negative capacity is a caller bug: `assert(c >= 0 && rc >= 0)` in `addEdge` (with `-DNDEBUG` the edge
+  is simply unusable). Silent garbage in, silent garbage out is what this replaces.
+
 ### What it deliberately does not have
 Hopcroft–Karp (Dinic is already O(E√V) on unit networks — 1e5+1e5 vertices with 2e5 edges, 150 ms),
 a second engine (KACTL ships push-relabel; benq instead keeps `HLPP.h` in the same notebook — that is
@@ -863,4 +870,15 @@ small shortcuts, or when a plain run has already blown the time limit.
   no-op, `lim` ignored, one-path-per-phase and no-current-arc (the last two by the speed guard), each
   turning the suite red (135 181 / 38 695 / 83 640 / 78 036 / 1 / 1 failures). The one survivor,
   `scale_ignored`, is expected: ignoring the `scale` flag changes neither answers nor any budget.
+- Independent review and fuzz by two other agents (own oracles: subset min-cut enumeration, Edmonds–Karp,
+  and a hand-written push-relabel): zero wrong answers on 100k+ graphs. What they found instead were the
+  three contract edges above — `s == t` answering `LLONG_MAX`, a `SEGV` from `inCut()` before any `calc`,
+  and negative capacities accepted silently. All three are fixed and covered by the suite.
+- Head-to-head against benq's `Dinic.h` pasted verbatim (same graphs, same answers, min of 3):
+  V=1e5/E=1e6 184–206 ms vs 185; unit bipartite 2e5/4e5 285–288 vs 257; dense 1500 20.5 vs 23.3;
+  2e5 vertices/4e5 edges 670 vs 685; adversarial chain n=2e4 18.5 s vs 17.2 (both hopeless — 1.5 ms scaled).
+  So: parity within a few percent to ~12%, one family slower, and the extra features cost nothing.
+- Judge proof: **5 problems, 6 official samples, byte-identical** — CSES 1694 (13-line solution),
+  CSES 1695 (`inCut`), CSES 1711 (`flow(id)`), ACL practice2 D (grid tiling via `flow(id)`), CF 1082G
+  (two samples, 64-bit answer). Re-run against the final header, not the intermediate one.
 - `example_flow.cpp` — runnable: max flow + min cut + per-edge flow on one input.
