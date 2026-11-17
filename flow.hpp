@@ -11,9 +11,13 @@
 //   inCut(v)                v is on the source side of the min cut, after a full calc().
 //   reset()                 zero all flows, keep the graph (Gomory-Hu: V-1 runs on one object).
 // Capacities are long long throughout (an answer above 2^31 is normal: 999 * 1e9 on CSES 1694);
-// negative or rc<0 is a caller bug (debug assert), s == t returns 0.
-// The dfs recursion holds one augmenting path, so the stack needs V frames: fine for V <= 1e5 on
-// an 8 MB stack, and for any V on a judge (Codeforces 256 MB, AtCoder 1 GB of stack).
+// negative caps, s/t out of range and c + rc > LLONG_MAX are caller bugs (debug assert), s == t
+// returns 0. A true maxflow above LLONG_MAX saturates at LLONG_MAX instead of wrapping.
+// calc() CONSUMES the graph: on a solved object a second calc returns the extra flow, not the flow
+// (0 for the same pair) — call reset() before a different (s, t) or the same query again.
+// The dfs recursion holds one augmenting path, so the stack needs V frames: measured 104 553 frames
+// on an 8 MB stack at -O2 (87 128 at -O1, 74 679 at -O0), i.e. V <= 1e5 at -O2 locally and any V on a
+// judge (Codeforces 256 MB, AtCoder 1 GB, Kattis/DOMjudge unlimited).
 #include <algorithm>
 #include <cassert>
 #include <limits>
@@ -27,7 +31,7 @@ struct Dinic {
 
     Dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n) {}
     int addEdge(int u, int v, F c, F rc = 0) {          // rc > 0: undirected edge / Gomory-Hu
-        assert(c >= 0 && rc >= 0);                      // negative capacity is a caller bug
+        assert(c >= 0 && rc >= 0 && c <= numeric_limits<F>::max() - rc);   // no overflow in e.c += d
         int i = es.size();
         g[u].push_back(i), es.push_back({v, c, c});
         g[v].push_back(i + 1), es.push_back({u, rc, rc});
@@ -53,6 +57,7 @@ struct Dinic {
         return 0;
     }
     F calc(int s, int t, F lim = numeric_limits<F>::max(), bool scale = false) {
+        assert(0 <= s && s < n && 0 <= t && t < n);     // an out-of-range s is a heap overflow
         if (s == t) return 0;                           // otherwise dfs(s) returns the limit
         F hi = 1, tot = 0;
         if (scale) for (auto &e : es) hi = max(hi, e.c);
@@ -63,5 +68,5 @@ struct Dinic {
     }
     F flow(int id) { return es[id].oc - es[id].c; }     // optional
     bool inCut(int v) { return lvl[v] >= 0; }           // optional
-    void reset() { for (auto &e : es) e.c = e.oc; }     // optional
+    void reset() { lvl.assign(n, -1); for (auto &e : es) e.c = e.oc; }  // optional
 };

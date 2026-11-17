@@ -828,8 +828,15 @@ is no `_fast` twin.
 - `calc(s, t)` with `s == t` returns **0**, not the limit: `dfs` would otherwise answer `f` immediately.
 - `inCut(v)` before any `calc` is **false for every v** — the level array is initialised in the
   constructor, so reading it without a run cannot segfault (it did, and that is why the line exists).
-- A negative capacity is a caller bug: `assert(c >= 0 && rc >= 0)` in `addEdge` (with `-DNDEBUG` the edge
-  is simply unusable). Silent garbage in, silent garbage out is what this replaces.
+  `reset()` clears it too, so a cut is never "remembered" across runs.
+- Caller bugs assert instead of corrupting silently: negative capacity or `rc`, `c + rc > LLONG_MAX`
+  (the reverse residual's `c += d` would wrap), and `s`/`t` outside `[0, n)` (a heap write, not a wrong
+  answer — that one is the most dangerous of the lot).
+- A maxflow above `LLONG_MAX` **saturates** at `LLONG_MAX` rather than wrapping, and `calc` **consumes**
+  the graph: on a solved object a second `calc` returns the *extra* flow, `0` for the same pair. Two
+  lines of comment because a wrong second call looks exactly like a wrong algorithm.
+- Recursion depth: 104 553 frames on an 8 MB stack at `-O2` (87 128 at `-O1`, 74 679 at `-O0`), so the
+  "V ≤ 1e5 locally" claim is an `-O2` claim. 256 MB gives ~3.3M frames, 1 GB ~13M.
 
 ### What it deliberately does not have
 Hopcroft–Karp (Dinic is already O(E√V) on unit networks — 1e5+1e5 vertices with 2e5 edges, 150 ms),
@@ -870,10 +877,12 @@ small shortcuts, or when a plain run has already blown the time limit.
   no-op, `lim` ignored, one-path-per-phase and no-current-arc (the last two by the speed guard), each
   turning the suite red (135 181 / 38 695 / 83 640 / 78 036 / 1 / 1 failures). The one survivor,
   `scale_ignored`, is expected: ignoring the `scale` flag changes neither answers nor any budget.
-- Independent review and fuzz by two other agents (own oracles: subset min-cut enumeration, Edmonds–Karp,
-  and a hand-written push-relabel): zero wrong answers on 100k+ graphs. What they found instead were the
-  three contract edges above — `s == t` answering `LLONG_MAX`, a `SEGV` from `inCut()` before any `calc`,
-  and negative capacities accepted silently. All three are fixed and covered by the suite.
+- Independent review and fuzz by two other agents (own oracles: subset min-cut enumeration over all
+  2^n subsets, Edmonds–Karp, a hand-written push-relabel): 200 000 tiny + 2 000 medium graphs, zero wrong
+  answers, sanitizer-clean apart from the defects they reported. What they found were **not** wrong
+  answers but contract edges: `s == t` answering `LLONG_MAX`, a `SEGV` from `inCut()` before any `calc`,
+  negative capacities accepted silently, `c + rc` overflowing the reverse residual, and an out-of-range
+  `s`/`t` writing past the level array. All five are fixed and covered.
 - Head-to-head against benq's `Dinic.h` pasted verbatim (same graphs, same answers, min of 3):
   V=1e5/E=1e6 184–206 ms vs 185; unit bipartite 2e5/4e5 285–288 vs 257; dense 1500 20.5 vs 23.3;
   2e5 vertices/4e5 edges 670 vs 685; adversarial chain n=2e4 18.5 s vs 17.2 (both hopeless — 1.5 ms scaled).
