@@ -18,7 +18,7 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
 | `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
-| `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 52 code lines |
+| `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 45 code lines |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -798,8 +798,8 @@ documented epsilon policy.
 ## Max flow (flow.hpp)
 
 `Dinic` — one flat edge array of `{to, residual, original}`, recursive blocking-flow dfs, `long long`
-capacities, 52 code lines (67 with the comment header; benq's Dinic is 49 lines with no min cut, no
-per-edge flow, no limit and no scaling). One file: the fastest version is also the shortest, so there
+capacities, 45 code lines (67 lines including the 15-line comment header and the 5 includes; benq's
+Dinic is 49 lines with no min cut, no per-edge flow, no limit and no scaling). One file: the fastest version is also the shortest, so there
 is no `_fast` twin.
 
 | call | meaning |
