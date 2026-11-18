@@ -82,6 +82,7 @@ int main() {
     run("cycle multigraph 1e5/1e6", cycles(100000, 1000000), true);
     run("cycle multigraph 1e5/5e5", cycles(100000, 500000), true);
     run("path 1e6", path(1000000), true);
-    run("1000 triangles", triangles(1000), false);       // KACTL returns {} on disconnected input
+    run("1e5 triangles (1e5 comps)", triangles(100000), false);   // KACTL returns {} on disconnected input
+    run("1000 triangles", triangles(1000), false);
     return 0;
 }

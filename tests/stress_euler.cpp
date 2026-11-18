@@ -135,6 +135,40 @@ int main(int argc, char **argv) {
         if (!E.tour().empty()) { if (++bad < 6) printf("MULTICOMP tour() should be empty\n"); }
     }
 
+    // ---------- contract edges: explicit s, reset(), tours() on a non-Eulerian graph
+    {
+        vector<array<int, 2>> tri = {{0, 1}, {1, 2}, {2, 0}};
+        Euler C(3, false); for (auto &e : tri) C.addEdge(e[0], e[1]);
+        for (int s : {0, 1, 2}) {                                    // circuit: every vertex may start
+            C.reset();
+            auto t = C.tour(s); checks++;
+            if (t.empty() || !isTrail(3, tri, false, t)) { if (++bad < 6) printf("circuit start %d rejected\n", s); }
+        }
+        vector<array<int, 2>> path = {{0, 1}, {1, 2}};
+        Euler P(3, false); for (auto &e : path) P.addEdge(e[0], e[1]);
+        checks++;
+        if (!P.tour(1).empty()) { if (++bad < 6) printf("mid-vertex start accepted on an open trail\n"); }
+        for (int s : {0, 2}) {                                       // both ends are legal
+            P.reset(); auto t = P.tour(s); checks++;
+            if (t.empty() || !isTrail(3, path, false, t)) { if (++bad < 6) printf("end start %d rejected\n", s); }
+        }
+        vector<array<int, 2>> dpath = {{0, 1}, {1, 2}};
+        Euler D(3, true); for (auto &e : dpath) D.addEdge(e[0], e[1]);
+        for (int s : {0, 1, 2}) {                                    // directed: only vertex 0 may start
+            D.reset(); auto t = D.tour(s); checks++;
+            bool ok = (s == 0) ? (!t.empty() && isTrail(3, dpath, true, t)) : t.empty();
+            if (!ok) { if (++bad < 6) printf("directed explicit start %d wrong\n", s); }
+        }
+        Euler S(4, false);                                           // star: 4 odd -> tours() must refuse
+        for (auto e : {array<int, 2>{0, 1}, array<int, 2>{0, 2}, array<int, 2>{0, 3}}) S.addEdge(e[0], e[1]);
+        checks++;
+        auto parts = S.tours();
+        if (!parts.empty()) { if (++bad < 6) printf("tours() accepted a non-Eulerian graph\n"); }
+        S.reset();                                                   // reset: the same object works again
+        checks++;
+        if (!S.tour().empty()) { if (++bad < 6) printf("reset did not rebuild the graph\n"); }
+    }
+
     printf("%lld graphs (%lld with a trail, %lld multi-component), %lld checks, %lld failures\n",
            cases, withTrail, multiComp, checks, bad);
     return bad != 0;
