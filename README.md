@@ -19,6 +19,7 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
 | `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
 | `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
+| `euler.hpp` | — | `Euler`: Eulerian circuit/trail as edge ids, directed or undirected, auto start, per-component tours — 52 code lines |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -891,3 +892,62 @@ small shortcuts, or when a plain run has already blown the time limit.
   CSES 1695 (`inCut`), CSES 1711 (`flow(id)`), ACL practice2 D (grid tiling via `flow(id)`), CF 1082G
   (two samples, 64-bit answer). Re-run against the final header, not the intermediate one.
 - `example_flow.cpp` — runnable: max flow + min cut + per-edge flow on one input.
+
+## Eulerian trail (euler.hpp)
+
+`Euler` — iterative Hierholzer, one edge id per edge, `O(V + E)` per tour. 52 code lines, 74 with the
+comment header (benq's is 34 lines total but neither validates nor splits components; KACTL's is 15
+code lines and needs the caller to guess a valid start vertex).
+
+| call | meaning |
+|---|---|
+| `Euler(n, dir = false)` | `dir = false` undirected, `true` directed |
+| `int addEdge(u, v)` | returns the edge id. Undirected: the id goes into **both** endpoints, so one `used` flag kills the whole edge. A loop adds 2 to the degree (undirected) or 1 in + 1 out (directed) |
+| `vector<int> tour(s = -1)` | the trail as **edge ids** in order, `{}` if none covers every edge. `s = -1` picks an end vertex (odd degree / balance +1) or any vertex with an edge |
+| `vector<vector<int>> tours()` | one circuit per edge component; **assumes** every component is Eulerian |
+
+### Why edge ids and not vertices
+A vertex sequence is lossy exactly where Euler problems are interesting: two parallel edges become
+`a b` twice, and a loop is a vertex repeated next to itself, so a wrong answer and a right one can print
+the same line. The ids are the ground truth; `es[id] = {from, to}` plus the walk direction recovers the
+vertices in `m+1` steps (see `example_euler.cpp`). This is also what the output checkers actually verify.
+
+### The four rules that make it correct
+- **One id per edge, one `used[]` per id.** Push the same id into both endpoints of an undirected edge.
+  Store a separate id per direction and every undirected edge gets used twice — measured `2,2,0,1,1,0`
+  on a triangle, i.e. a plausible-looking tour of double length.
+- **Parity first, then walk.** The degree/balance scan rejects impossible input *and* yields the start
+  vertex; for a directed graph only the `out − in = +1` vertex may start (starting at the other end
+  consumes every edge but returns a stitching of several trails that is not a walk — my own fuzz caught
+  exactly that, twice).
+- **`len == m` is the connectivity test.** If edges sit in a second component the walk cannot consume
+  them, so a short answer *is* the "no single trail" answer. No DSU needed.
+- **Iterative, collect on pop, reverse once.** The recursion measures ~80 B/frame and dies silently at
+  ~104 218 frames on an 8 MB stack; "read the stack bottom-up" and "collect on push" both produce
+  non-walks that look fine on easy data.
+
+### Speed
+`tests/bench_euler.cpp` against KACTL's `EulerWalk` pasted verbatim, same graphs (min of 3, this Mac):
+
+| graph | `euler.hpp` | KACTL |
+|---|---|---|
+| union of random cycles, n=1e5, m=1e6 | 37.4 ms | 39.9 ms |
+| path, n=1e6 (open trail) | 8.9 ms | 8.5 ms |
+
+`tours()` costs the same walk per component (39.8 ms on the 1e6 case, 0.2 ms on 1000 triangles).
+
+### What it deliberately does not have
+- **Lexicographically smallest tour.** Sorting the adjacency is *almost* enough — measured 0 mismatches
+  over ~13 000 graphs — but only if you sort **descending**, because this loop pops from the back.
+  Edge-label lex-min needs weight order, not neighbour order, so it is a different mock.
+- **Minimum trail count** (how many paths cover all edges): a DSU plus two counters, ~10 lines, kept out.
+- **Orientation array** for undirected edges: recoverable from the tour, not stored.
+
+### Verification
+- `tests/stress_euler.cpp` — independent oracle (parity + one edge-component), plus every returned tour
+  checked to be a **legal walk over distinct ids**: 657 399 graphs / 640 211 checks, 0 failures at `-O2`;
+  219 178 graphs / 213 529 checks clean under ASan+UBSan. Covers loops, parallel edges, isolated
+  vertices, directed paths, and 33 519 balanced multi-component graphs where `tours()` must be a perfect
+  cover and `tour()` must be empty.
+- `tests/bench_euler.cpp` — the table above, with KACTL's answer compared edge-count for edge-count.
+- `example_euler.cpp` — runnable: prints the tour as vertices and as edge ids.
