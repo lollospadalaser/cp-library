@@ -895,7 +895,7 @@ small shortcuts, or when a plain run has already blown the time limit.
 
 ## Eulerian trail (euler.hpp)
 
-`Euler` — iterative Hierholzer, one edge id per edge, `O(V + E)` per tour. 52 code lines, 74 with the
+`Euler` — iterative Hierholzer, one edge id per edge, `O(V + E)` per tour. 52 code lines, 73 with the
 comment header (benq's is 34 lines total but neither validates nor splits components; KACTL's is 15
 code lines and needs the caller to guess a valid start vertex).
 
