@@ -10,6 +10,7 @@
 #include "conv_fast.hpp"
 #endif
 #include "poly.hpp"
+#include "poly_extra.hpp"
 
 using namespace std;
 using Clock = chrono::steady_clock;
@@ -41,7 +42,7 @@ int main() {
         double ti = ms_best3([&] { SINK = poly_inv(a, n)[n / 2].val(); });
         double tl = ms_best3([&] { SINK = poly_ln(a, n)[n / 2].val(); });
         double te = ms_best3([&] { SINK = poly_exp(e, n)[n / 2].val(); });
-        double ts = ms_best3([&] { SINK = poly_sqrt(s, n)[n / 2].val(); });
+        double ts = ms_best3([&] { SINK = poly_sqrt(vector<mint<998244353>>(s), n)[n / 2].val(); });
         double tp = ms_best3([&] { SINK = poly_pow(a, 1000000000000000000LL, n)[n / 2].val(); });
         printf("  %10d %10.2f %10.2f %10.2f %10.2f %10.2f\n", n, ti, tl, te, ts, tp);
     }
