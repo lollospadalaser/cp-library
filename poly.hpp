@@ -8,14 +8,15 @@
 #include <vector>
 
 template<int P> struct Poly : vector<mint<P>>{
-	using base = vector<mint<P>>;
+	using T = mint<P>;
+	using base = vector<T>;
 	using base::base;
 	Poly(const base &v) : base(v){}
 	int n() const { return sz(*this); }
 	Poly modxk(int k) const { return Poly(this->begin(), this->begin() + min(n(), k)); }
 	Poly trim() const {
 		Poly r = *this;
-		while(!r.empty() && r.back() == mint<P>(0))
+		while(!r.empty() && r.back() == 0)
 			r.pop_back();
 		return r;
 	}
@@ -34,29 +35,10 @@ template<int P> struct Poly : vector<mint<P>>{
 		return *this;
 	}
 	Poly &operator*=(const Poly &o){
-		int na = 0, nb = 0;
-		for(auto &x : *this) na += x != mint<P>(0);
-		for(auto &x : o) nb += x != mint<P>(0);
-		Poly c;
-		if(!na || !nb)
-			c.resize(n() + sz(o) - 1);
-		else if((long long)na * nb <= 8LL * (n() + sz(o))){
-			vi ia, ib;
-			rep(i, n())
-				if((*this)[i] != mint<P>(0))
-					ia.pb(i);
-			rep(i, sz(o))
-				if(o[i] != mint<P>(0))
-					ib.pb(i);
-			c.resize(n() + sz(o) - 1);
-			for(int i : ia)
-				for(int j : ib)
-					c[i + j] += (*this)[i] * o[j];
-		} else
-			c = conv(*this, o);
-		return *this = c;
+		*this = conv(*this, o);
+		return *this;
 	}
-	Poly &operator*=(const mint<P> &k){
+	Poly &operator*=(const T &k){
 		for(auto &x : *this)
 			x *= k;
 		return *this;
@@ -64,9 +46,9 @@ template<int P> struct Poly : vector<mint<P>>{
 	friend Poly operator+(Poly a, const Poly &b){ return a += b; }
 	friend Poly operator-(Poly a, const Poly &b){ return a -= b; }
 	friend Poly operator*(Poly a, const Poly &b){ return a *= b; }
-	friend Poly operator*(Poly a, const mint<P> &k){ return a *= k; }
-	mint<P> eval(mint<P> x) const{
-		mint<P> r = 0;
+	friend Poly operator*(Poly a, const T &k){ return a *= k; }
+	T eval(T x) const{
+		T r = 0;
 		for(int i = n(); i--;)
 			r = r * x + (*this)[i];
 		return r;
@@ -74,19 +56,19 @@ template<int P> struct Poly : vector<mint<P>>{
 	Poly deriv() const{
 		Poly r(max(n() - 1, 0));
 		rep(i, n() - 1)
-			r[i] = (*this)[i + 1] * mint<P>((long long)i + 1);
+			r[i] = (*this)[i + 1] * T((long long)i + 1);
 		return r;
 	}
 	Poly integ() const{
 		Poly r(n() + 1);
 		rep(i, n())
-			r[i + 1] = (*this)[i] * mint<P>((long long)i + 1).inv();
+			r[i + 1] = (*this)[i] * T((long long)i + 1).inv();
 		return r;
 	}
 	Poly inv(int k = 0) const{
 		if(!k)
 			k = n();
-		Poly r{mint<P>(1) / (*this)[0]};
+		Poly r{T(1) / (*this)[0]};
 		for(int m = 2; m < 2 * k; m <<= 1)
 			r = (r * 2 - r * r * this->modxk(m)).modxk(m);
 		return r.modxk(k);
@@ -99,13 +81,13 @@ template<int P> struct Poly : vector<mint<P>>{
 	Poly exp(int k = 0) const{
 		if(!k)
 			k = n();
-		Poly r{mint<P>(1)};
+		Poly r{1};
 		for(int m = 2; m < 2 * k; m <<= 1)
 			r = (r - r * (r.ln(m) - this->modxk(m)).modxk(m)).modxk(m);
 		return r.modxk(k);
 	}
 	Poly pow_bin(unsigned long long k, int len) const{
-		Poly r{mint<P>(1)}, b = this->modxk(len);
+		Poly r{1}, b = this->modxk(len);
 		for(; k; k >>= 1){
 			if(k & 1)
 				r = (r * b).modxk(len);
@@ -127,10 +109,10 @@ template<int P> struct Poly : vector<mint<P>>{
 		int bn = 0;
 		for(int x = len; x; x >>= 1)
 			++bn;
-		if(n() && (*this)[0] == mint<P>(1) && dense && bk + pk > bn){
+		if(n() && (*this)[0] == T(1) && dense && bk + pk > bn){
 			Poly l = ln(len);
 			for(auto &x : l)
-				x *= mint<P>(k);
+				x *= T(k);
 			return l.exp(len);
 		}
 		return pow_bin(uk, len).modxk(len);
