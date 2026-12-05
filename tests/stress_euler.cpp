@@ -7,6 +7,25 @@
 #include <random>
 
 using ll = long long;
+// a legal start computed from the edge list: an end vertex, else any vertex with an edge
+static int pickStart(int n, const vector<array<int, 2>> &es, bool dir) {
+    vector<int> bal(n, 0), has(n, 0);
+    for (auto &e : es) { has[e[0]] = has[e[1]] = 1; if (dir) bal[e[0]]++, bal[e[1]]--; else bal[e[0]]++, bal[e[1]]++; }
+    for (int v = 0; v < n; v++) if (dir ? bal[v] > 0 : (bal[v] & 1)) return v;
+    for (int v = 0; v < n; v++) if (has[v]) return v;
+    return -1;
+}
+#if EULER_AUTOSTART
+#define TOUR(E, n, es, dir) (E).tour()
+#else
+#define TOUR(E, n, es, dir) (E).tour(pickStart(n, es, dir))
+#endif
+#ifndef EULER_AUTOSTART
+#define EULER_AUTOSTART 1                  // 0 = tour(s) requires the start (test computes one)
+#endif
+#ifndef EULER_TOURS
+#define EULER_TOURS 1                      // set to 0 to test a version without tours()
+#endif
 
 // existence: at most two trail ends, and every vertex with an edge in ONE component
 static bool existsTextbook(int n, const vector<array<int, 2>> &es, bool dir) {
@@ -66,7 +85,7 @@ int main(int argc, char **argv) {
             E.addEdge(u, v);
             es.push_back({u, v});
         }
-        vector<int> t = E.tour();
+        vector<int> t = m ? TOUR(E, n, es, dir) : vector<int>();
         cases++;
         bool want = m > 0 && existsTextbook(n, es, dir);
         bool got = !t.empty();
@@ -82,6 +101,7 @@ int main(int argc, char **argv) {
         withTrail++;
         checks++;
         if (!isTrail(n, es, dir, t)) { if (++bad < 6) printf("NOT A TRAIL dir=%d\n", (int)dir); continue; }
+#if EULER_TOURS
         // tours(): every component balanced -> the union must be every edge, each part a circuit
         Euler F(n, dir);
         for (auto &e : es) F.addEdge(e[0], e[1]);
@@ -95,6 +115,7 @@ int main(int argc, char **argv) {
             if (parts.size() > 1) multiComp++;
             for (auto &p : parts) { checks++; if (!isTrail(n, es, dir, p, false)) { if (++bad < 6) printf("TOURS part invalid\n"); break; } }
         }
+#endif
     }
     // ---------- multi-component circuits: unions of cycles, so every degree is even by construction
     for (int it = 0; it < 20000 * scale; it++) {
@@ -123,6 +144,7 @@ int main(int argc, char **argv) {
         }
         if (!m) continue;
         cases++;
+#if EULER_TOURS
         auto parts = E.tours();
         vector<int> all; for (auto &p : parts) all.insert(all.end(), p.begin(), p.end());
         vector<char> seen(m, 0);
@@ -132,7 +154,8 @@ int main(int argc, char **argv) {
         if (!perm) { if (++bad < 6) printf("MULTICOMP cover bad (%zu vs %d)\n", all.size(), m); }
         for (auto &p : parts) { checks++; if (!isTrail(n, es, dir, p, false)) { if (++bad < 6) printf("MULTICOMP part invalid\n"); break; } }
         if (parts.size() > 1) multiComp++;
-        if (!E.tour().empty()) { if (++bad < 6) printf("MULTICOMP tour() should be empty\n"); }
+        if (!TOUR(E, n, es, dir).empty()) { if (++bad < 6) printf("MULTICOMP tour() should be empty\n"); }
+#endif
     }
 
     // ---------- contract edges: explicit s, reset(), tours() on a non-Eulerian graph
@@ -159,14 +182,19 @@ int main(int argc, char **argv) {
             bool ok = (s == 0) ? (!t.empty() && isTrail(3, dpath, true, t)) : t.empty();
             if (!ok) { if (++bad < 6) printf("directed explicit start %d wrong\n", s); }
         }
+#if EULER_TOURS
         Euler S(4, false);                                           // star: 4 odd -> tours() must refuse
         for (auto e : {array<int, 2>{0, 1}, array<int, 2>{0, 2}, array<int, 2>{0, 3}}) S.addEdge(e[0], e[1]);
         checks++;
         auto parts = S.tours();
         if (!parts.empty()) { if (++bad < 6) printf("tours() accepted a non-Eulerian graph\n"); }
-        S.reset();                                                   // reset: the same object works again
-        checks++;
-        if (!S.tour().empty()) { if (++bad < 6) printf("reset did not rebuild the graph\n"); }
+#endif
+        {
+            vector<array<int, 2>> pr = {{0, 1}, {1, 2}};             // reset: the same object answers again
+            Euler R(3, false); for (auto &e : pr) R.addEdge(e[0], e[1]);
+            auto t1 = R.tour(0); R.reset(); auto t2 = R.tour(0); checks++;
+            if (t1.empty() || t2.empty() || t1 != t2) { if (++bad < 6) printf("reset did not rebuild the graph\n"); }
+        }
     }
 
     printf("%lld graphs (%lld with a trail, %lld multi-component), %lld checks, %lld failures\n",

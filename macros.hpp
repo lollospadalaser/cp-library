@@ -1,0 +1,43 @@
+#pragma once
+// Shared contest prelude: the macros/typedefs Lollo's template already defines, so library headers can
+// use them without re-declaring them. Everything is #ifndef-guarded.
+// Deliberately NOT here: `#define f first` / `#define s second` — any function with a parameter named
+// s or f stops compiling (that is exactly why benq's Euler header cannot be built with his own prelude).
+#include <string>
+#include <utility>
+#include <vector>
+using namespace std;
+
+#ifndef rep
+#define rep(i, x) for (int i = 0; i < (x); i++)
+#endif
+#ifndef reps
+#define reps(i, j, x) for (int i = (j); i < (x); i++)
+#endif
+#ifndef repp
+#define repp(i, x) for (int i = 1; i <= (x); i++)
+#endif
+#ifndef all
+#define all(a) (a).begin(), (a).end()
+#endif
+#ifndef allr
+#define allr(a) (a).rbegin(), (a).rend()
+#endif
+#ifndef pb
+#define pb push_back
+#endif
+#ifndef sz
+#define sz(x) (int)(x).size()
+#endif
+#ifndef nl
+#define nl '\n'
+#endif
+
+using ll = long long;
+using vi = vector<int>;
+using vvi = vector<vi>;
+using pi = pair<int, int>;
+using vpi = vector<pi>;
+using vb = vector<bool>;
+using vc = vector<char>;
+using vs = vector<string>;

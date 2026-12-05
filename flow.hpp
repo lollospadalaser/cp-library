@@ -18,6 +18,9 @@
 // The dfs recursion holds one augmenting path, so the stack needs V frames: measured 104 553 frames
 // on an 8 MB stack at -O2 (87 128 at -O1, 74 679 at -O0), i.e. V <= 1e5 at -O2 locally and any V on a
 // judge (Codeforces 256 MB, AtCoder 1 GB, Kattis/DOMjudge unlimited).
+
+//min vertex cover for bipartite = !incut(L) ∪ incut(R)
+//max antichain = nodes not in the vertex cover of the splitted graph
 #include <algorithm>
 #include <cassert>
 #include <limits>
