@@ -101,21 +101,7 @@ template<int P> struct Poly : vector<mint<P>>{
 			return {};
 		if(k < 0)
 			return inv(len).pow_bin(0ULL - (unsigned long long)k, len);
-		unsigned long long uk = (unsigned long long)k;
-		bool dense = 2 * (this->trim().n() - 1) >= len;
-		int bk = 0, pk = 0;
-		for(unsigned long long x = uk; x; x >>= 1)
-			++bk, pk += int(x & 1);
-		int bn = 0;
-		for(int x = len; x; x >>= 1)
-			++bn;
-		if(n() && (*this)[0] == T(1) && dense && bk + pk > bn){
-			Poly l = ln(len);
-			for(auto &x : l)
-				x *= T(k);
-			return l.exp(len);
-		}
-		return pow_bin(uk, len).modxk(len);
+		return pow_bin((unsigned long long)k, len);
 	}
 };
 
