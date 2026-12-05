@@ -1,7 +1,8 @@
 #pragma once
 // Shared contest prelude: the macros/typedefs Lollo's template already defines, so library headers can
 // use them without re-declaring them. Everything is #ifndef-guarded.
-// Deliberately NOT here: `#define f first` / `#define s second` — any function with a parameter named
+// all/allr are NOT here either: a function-like macro named `all` breaks any `.all()` member
+// (bits.hpp has one) and std::bitset's. Deliberately NOT here: `#define f first` / `#define s second` — any function with a parameter named
 // s or f stops compiling (that is exactly why benq's Euler header cannot be built with his own prelude).
 #include <string>
 #include <utility>
@@ -16,12 +17,6 @@ using namespace std;
 #endif
 #ifndef repp
 #define repp(i, x) for (int i = 1; i <= (x); i++)
-#endif
-#ifndef all
-#define all(a) (a).begin(), (a).end()
-#endif
-#ifndef allr
-#define allr(a) (a).rbegin(), (a).rend()
 #endif
 #ifndef pb
 #define pb push_back
