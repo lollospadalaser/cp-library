@@ -1,8 +1,9 @@
 #pragma once
-// poly.hpp — polynomials over mint<P>, P prime.  Poly(p): +, -, *, scalar *, *, deriv, integ,
-// inv, ln, exp, pow (mod x^n).  Free names poly_mul/inv/... at the bottom are one-line aliases.
-// poly_mul keeps the sparse-pair route and poly_pow picks binary-vs-exp/ln by cost (both measured).
+// poly.hpp — polynomials over mint<P>, P prime.  Poly: +, -, * (convolution), scalar *, deriv,
+// integ, inv, ln, exp, pow (all truncated mod x^n).  Include conv_fast.hpp first for the radix-4 core.
+#ifndef CONV_CORE_LOADED
 #include "conv.hpp"
+#endif
 #include "macros.hpp"
 #include <utility>
 #include <vector>
