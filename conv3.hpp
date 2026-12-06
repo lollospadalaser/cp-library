@@ -12,7 +12,7 @@
 // Three times the work of conv(): only pay for it when the modulus forces you to.
 #include <cstdlib>
 #ifndef CONV_CORE_LOADED
-#include "conv.hpp"                                  // or conv_fast.hpp: include it before this one
+#include "conv.hpp"        
 #endif
 
 struct Garner {                                  // rebuild one exact coefficient from three residues

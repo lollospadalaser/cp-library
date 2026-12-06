@@ -2,7 +2,6 @@
 // version most people write), plus the cost of the arbitrary-modulus and exact-integer paths.
 // Build: clang++ -std=c++17 -O2 -I .. bench_conv.cpp -o bench_conv
 #ifdef CONV_FAST
-#include "conv_fast.hpp"
 #endif
 #include "conv3.hpp"
 
@@ -79,7 +78,7 @@ static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b) {
 }  // namespace ref
 
 #ifdef CONV_FAST
-#define CORE_NAME "radix-4, fast"
+#define CORE_NAME "radix-2, cached twiddles"
 #else
 #define CORE_NAME "radix-2, short"
 #endif

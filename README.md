@@ -1,18 +1,17 @@
 # CP library — contest edition (full reference)
 
-**Files** — the plain filename is the version to reach for at a contest. Where the fastest version costs
-extra length it gets a `_fast` suffix (convolution); where the fastest version is *also* the shortest
-everything, there is a single file (the trees, mint, mat, bits).
+**Files** — one file per topic, and the fastest version is also the only version: there are no `_fast`
+twins (the radix-4 convolution and the exp/ln-based `pow` were both dropped as redundant).
 
 | file | fastest | what it is |
 |---|---|---|
 | `seg.hpp` | — | `SegTree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
 | `lazy_seg.hpp` | — | `LazySegTree<Info, Tag>`: the above plus range updates |
-| `conv.hpp` | `conv_fast.hpp` | `conv`: convolution modulo a friendly prime |
-| `poly.hpp` | — | `poly_inv/ln/exp/pow`, `poly_mul`, `poly_add/sub/deriv/integ/trim/eval`: polynomial operations, friendly prime — 150 lines |
+| `conv.hpp` | — | `conv`: convolution modulo a friendly prime (radix-2 NTT, cached twiddles) |
+| `poly.hpp` | — | `Poly<P>`: `+ - *`, scalar `*`, `deriv`, `integ`, `eval`, `inv`, `pow` — friendly prime |
 | `poly_extra.hpp` | — | `poly_divmod`, `poly_sqrt`, `bostan_mori`: the operations a contest template rarely needs, built on `poly.hpp` |
 | `xor.hpp` | — | `xor_conv(a, b)` and `wht`: XOR convolution via the Walsh-Hadamard transform |
-| `poly3.hpp` | — | the same operations for a modulus that is not NTT-friendly (1e9+7, …) — 173 lines, same sparse-multiply and pow rules |
+| `poly3.hpp` | — | `Poly3`: the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
 | `poly3_extra.hpp` | — | `p_divmod`, `p_sqrt`, `bostan_mori` for that modulus |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
@@ -25,9 +24,6 @@ everything, there is a single file (the trees, mint, mat, bits).
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
 | `tests/` | — | stress tests (random ops vs a brute-force reference) and benchmarks |
-
-`conv.hpp` and `conv_fast.hpp` are interchangeable — same type names, same members, same results — so
-switching is one `#include` line, and `conv3.hpp` uses whichever you include first.
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
 `-I <this folder>`), or paste the file contents into your contest file. C++17 or later.
@@ -514,16 +510,13 @@ For a hostile modulus, `conv3.hpp` runs the transform three times under 99824435
 ### Measured
 `tests/bench_conv.cpp`, best of 3, `-O2`, clang 21, M5 — convolution of two length-n arrays:
 
-| n | `conv` short (radix-2) | `conv_fast` (radix-4) | fast vs short |
-|---|---|---|---|
-| 1 024 | 0.100 ms | 0.075 ms | 1.33× |
-| 8 192 | 0.739 ms | 0.499 ms | 1.48× |
-| 65 536 | 4.38 ms | 3.19 ms | 1.37× |
-| 262 144 | 18.0 ms | 11.2 ms | 1.61× |
-| 1 048 576 | 87.8 ms | 48.1 ms | 1.82× |
+| n | 1 024 | 8 192 | 65 536 | 262 144 | 1 048 576 |
+|---|---|---|---|---|---|
+| `conv` | 0.052 ms | 0.509 ms | 5.84 ms | 27.3 ms | 135 ms |
 
-`conv.hpp` is 100 lines (85 of code), `conv_fast.hpp` is 192 (172). Both are checked against the same
-naive `__int128` reference on every size, so they return identical answers.
+There is no `_fast` twin. An ACL-style radix-4 butterfly (no bit-reversal pass) was measured at
+1.33–1.82× faster on these same sizes, for 2× the length, and was dropped: one file per topic, and
+the engine that ships is the one every notebook ships. (benq and Boboge each keep a single NTT too.)
 
 And the other paths at 2¹⁸ (`conv_arb` = 3 NTTs + CRT, `conv_ll` = the same with exact output):
 
@@ -582,72 +575,55 @@ and the bound is easy to state.
 
 ## Polynomials (poly.hpp, poly3.hpp)
 
-Everything here is Newton iteration on top of the convolution you already have. `poly.hpp` is for a
-friendly prime, `poly3.hpp` is the same API for a hostile one (every multiplication becomes three NTTs
-plus CRT, so 3-4× slower). Both work on plain vectors — coefficient `i` is the coefficient of `x^i`.
+Newton iteration on top of the convolution you already have. `poly.hpp` is a struct over `mint<P>` for
+a friendly prime; `poly3.hpp` is `Poly3`, the same operations for a hostile modulus (every product is
+three NTTs + CRT, 3-4× slower) with the modulus as a member. Coefficient `i` is the coefficient of `x^i`.
 
 ```cpp
-poly<998244353> a, b;            // == vector<mint<998244353>>
-auto m = poly_mul(a, b);         // that IS convolution; nothing extra
-auto i = poly_inv(a, n);         // a^-1 mod x^n
-auto [q, r] = poly_divmod(a, b); // a = b*q + r, deg r < deg b
-auto l = poly_ln(a, n);          // ln a mod x^n
-auto e = poly_exp(a, n);         // exp a mod x^n
-auto p = poly_pow(a, k, n);      // a^k mod x^n, k up to 1e18
-auto s = poly_sqrt(a, n);        // sqrt a mod x^n
-auto c = bostan_mori(p, q, k);   // [x^k] p(x)/q(x) — k-th term of a recurrence, k up to 1e18
+Poly<998244353> a(5), b(1);      // a + b and a * b are convolution
+auto i = a.inv(n);               // a^-1 mod x^n
+auto p = a.pow(k, n);            // a^k mod x^n, k up to 1e18
+auto d = a.deriv();              // also integ(), eval(x), modxk(n), trim()
+auto [q, r] = poly_divmod(a, b); // poly_extra.hpp: a = b*q + r, deg r < deg b
+auto s = a.sqrt(n);              // poly_extra.hpp
+auto c = bostan_mori(p, q, k);   // poly_extra.hpp: [x^k] p/q, k-th term of a recurrence
+
+Poly3 z(v, 1000000007);          // hostile modulus, same methods
+// p_mul/p_inv/p_pow/p_divmod/... still work: one-line wrappers over Poly3, for older code.
 ```
 
-| operation | precondition | why |
-|---|---|---|
-| `poly_inv` | `a[0] ≠ 0` | there must be something to invert |
-| `poly_divmod` | `b` not the zero polynomial | the leading coefficient must be invertible |
-| `poly_ln` | `a[0] = 1` | `ln` has no constant term otherwise |
-| `poly_exp` | `a[0] = 0` | `exp` starts at 1 |
-| `poly_sqrt` | `a[0] = 1` | for `a[0] = c²` scale first: `sqrt(a) = c·sqrt(a/c²)` |
-| `bostan_mori` | `q[0] ≠ 0` | the recurrence must be defined at `k = 0` |
+| operation | precondition |
+|---|---|
+| `inv` | `a[0] ≠ 0` |
+| `pow(k < 0, n)` | `a[0] ≠ 0` (it inverts first) |
+| `divmod` | `b` not the zero polynomial |
+| `sqrt` | `a[0] = 1`; for `a[0] = c²` scale: `sqrt(a) = c·sqrt(a/c²)` |
+| `bostan_mori` | `q[0] ≠ 0` |
 
-Every precondition is asserted, because these are the only places these functions can silently be
-nonsense. Every operation returns **exactly `n` coefficients** (padded with zeros), including
-`poly_pow(a, 0, n)` — so you can always index up to `n-1` without checking the size.
+`pow` is **binary exponentiation only**, and the accumulator starts at length 1 instead of being padded
+to `n`: padding up front makes every convolution run at the full truncation length while the degree is
+still tiny — for a degree-5 base, k = 20000, n = 120000 that is 19 transforms at 2¹⁸ instead of the last
+two or three, 151.7 ms against 11.6 ms. It returns exactly `n` coefficients, so `pow(a, 0, n)` is `1`
+followed by `n-1` zeros and you can always index up to `n-1`.
 
-`poly_pow` has two strategies and the switch is a **cost comparison**, not a fixed rule: **binary
-exponentiation** costs `bits(k) + popcount(k)` convolutions, `exp(k·ln a)` costs about `bits(n)` of
-them whatever `k` is — but only when the base is *dense*. With a short base the binary route's
-convolutions grow geometrically with the degree, so the whole run is dominated by its last two or
-three and it wins regardless of `k`. So exp/ln is taken only when `a[0] = 1`, the base has degree at
-least `n/2`, and `bits(k) + popcount(k) > bits(n)`.
-
-Measured at n = 2¹⁷ (dense base): k = 1024 binary 86.9 vs exp 127.3 ms; k = 20000 binary 154.1 vs
-exp 127.4; k = 2¹⁷−1 binary 263.7 vs exp 126.2. With a degree-5 base at n = 120000, k = 20000:
-binary 11.6 ms vs exp 110 ms. The old rule (`k < n`) picked binary for k = 2¹⁷−1 at n = 2¹⁷, i.e.
-34 convolutions where 16 sufficed — 2.1×.
-
-**The accumulator starts at length 1, not at `n`.** Padding it up front makes every convolution run at
-the full truncation length even while the degree is still tiny: for a degree-5 base, k = 20000,
-n = 120000 that is 19 transforms at 2¹⁸ instead of the last two or three — 151.7 ms against 11.6 ms,
-13×. If you write your own `pow`, the truncation must be by degree (`min(n, |r|+|b|−1)`), never a
-fixed `resize(n)` after every product.
-
-`poly_mul` likewise picks a route: when `nnz(a)·nnz(b)` is small it walks the non-zero **pairs**
-instead of running three transforms. Factors like `(1 + x^100000)` are 100001 coefficients with two
-non-zero, and the NTT pays for all of them. Measured on a subset-sum problem with 1909 distinct
-weights: always-NTT 140 ms, with the sparse route 18 ms.
+An `exp(k·ln a)` route existed and was removed: it was 1.8–2.7× faster only for a dense base with a huge
+exponent (measured: n = 2¹⁹, k = n-1, 546 ms against 1457 ms) and 11× *slower* for a short base, i.e. a
+specialist for one input shape. `ln`/`exp` went with it (250 + 380 chars); `inv` stays because `divmod`,
+`sqrt` and `pow(k<0)` need it.
 
 ### Measured
-`tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5:
+`tests/bench_poly.cpp`, mod 998244353, best of 3, `-O2`, M5 (shared machine, load ≈ 5 — treat as upper
+bounds; relative comparisons were taken back to back in the same conditions):
 
-| n | `poly_inv` | `poly_ln` | `poly_exp` | `poly_sqrt` | `poly_pow(k=1e18)` |
-|---|---|---|---|---|---|
-| 1 024 | 0.28 ms | 0.38 ms | 0.94 ms | 0.66 ms | 1.13 ms |
-| 16 384 | 2.1 ms | 4.5 ms | 9.5 ms | 6.4 ms | 10.6 ms |
-| 131 072 | 21.7 ms | 33.8 ms | 83.0 ms | 60.6 ms | 116 ms |
-| 524 288 | 106 ms | 163 ms | 415 ms | 301 ms | 565 ms |
+| n | `inv` | `sqrt` | `pow(k=1e18)` |
+|---|---|---|---|
+| 1 024 | 0.17 ms | 0.42 ms | 4.1 ms |
+| 16 384 | 3.3 ms | 8.4 ms | 81 ms |
+| 131 072 | 35.4 ms | 88.6 ms | 898 ms |
+| 524 288 | 175 ms | 435 ms | 4.5 s |
 
-`poly_exp` and `poly_pow` are O(n log² n) — each Newton step calls `poly_ln`, which runs its own
-inversion — which is why they cost about 4× `poly_inv`. That is the honest trade for 20 lines instead
-of 60: ACL's `exp` cleverly caches the intermediate inverse to reach O(n log n) and is ~2× faster at
-2¹⁹.
+`pow(1e18)` is ~45 squarings plus ~30 products, all at the truncation length — that is the whole cost of
+dropping the exp/ln shortcut for this shape.
 
 Bostan–Mori against matrix power on the same recurrence, k = 10¹⁸:
 

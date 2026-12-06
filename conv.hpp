@@ -4,8 +4,7 @@
 //   167772161, 469762049, 754974721, 1004535809 also work; 1e9+7 does NOT — that is conv3.hpp.
 //   e.g.  auto c = conv(a, b, 998244353);     // vector<int>,   4 13 22 15 for {1,2,3} * {4,5}
 //         auto c = conv(a, b);               // vector<mint<998244353>>
-// Radix-2 with bit reversal, the textbook version. conv_fast.hpp is the same algorithm with a radix-4
-// butterfly and no permutation: 1.9x faster at n = 2^20, 4x the length. Both give the same answers.
+// Radix-2 with bit reversal and cached twiddles, the textbook version.
 #include <algorithm>
 #include <cassert>
 #include <vector>
@@ -82,7 +81,7 @@ inline vector<int> conv(const vector<int> &a, const vector<int> &b, int mod) {
         case 754974721: c = conv_raw<754974721>(x, y); break;
         case 1004535809: c = conv_raw<1004535809>(x, y); break;
         // anything else: call conv_raw<mod>(a, b) yourself (the modulus has to be a template
-        // argument), or use conv_fast.hpp, which also takes it at runtime.
+        // argument).
         default: abort();
     }
     return vector<int>(c.begin(), c.end());

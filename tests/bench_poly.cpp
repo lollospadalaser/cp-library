@@ -1,14 +1,10 @@
 // bench_poly.cpp — cost of each polynomial operation, and Bostan–Mori against matrix power.
 // Build: clang++ -std=c++17 -O2 -I .. bench_poly.cpp -o bench_poly
-//        add -DUSE_FAST_CORE to measure the radix-4 convolution under it instead of the radix-2 one.
 #include <chrono>
 #include <cstdio>
 #include <random>
 #include <vector>
 
-#ifdef USE_FAST_CORE
-#include "conv_fast.hpp"
-#endif
 #include "poly.hpp"
 #include "poly_extra.hpp"
 
@@ -31,7 +27,7 @@ static double ms_best3(const function<void()> &f) {
 int main() {
     mt19937_64 rng(20261029ULL);
     printf("polynomial operations, mod 998244353, best of 3\n");
-    printf("  %10s %10s %10s %10s %10s %10s\n", "n", "inv ms", "ln ms", "exp ms", "sqrt ms", "pow(1e18) ms");
+    printf("  %10s %10s %10s %10s\n", "n", "inv ms", "sqrt ms", "pow(1e18) ms");
     for (int n : {1024, 16384, 131072, 524288}) {
         poly<998244353> a(64), e(64), s(64);
         for (auto &x : a) x = Z((long long)(rng() % 998244353));
@@ -40,11 +36,9 @@ int main() {
         s = a;
         s[0] = Z(1);
         double ti = ms_best3([&] { SINK = poly_inv(a, n)[n / 2].val(); });
-        double tl = ms_best3([&] { SINK = poly_ln(a, n)[n / 2].val(); });
-        double te = ms_best3([&] { SINK = poly_exp(e, n)[n / 2].val(); });
         double ts = ms_best3([&] { SINK = poly_sqrt(vector<mint<998244353>>(s), n)[n / 2].val(); });
         double tp = ms_best3([&] { SINK = poly_pow(a, 1000000000000000000LL, n)[n / 2].val(); });
-        printf("  %10d %10.2f %10.2f %10.2f %10.2f %10.2f\n", n, ti, tl, te, ts, tp);
+        printf("  %10d %10.2f %10.2f %10.2f\n", n, ti, ts, tp);
     }
 
     // Bostan–Mori against matrix power on the same recurrence

@@ -4,7 +4,6 @@
 // Build:  clang++ -std=c++17 -O2 -I .. stress_conv.cpp -o stress_conv
 // Run:    ./stress_conv [scale]
 #ifdef CONV_FAST
-#include "conv_fast.hpp"       // must come first: conv3.hpp includes conv.hpp only if no core is loaded
 #endif
 #include "conv3.hpp"
 
@@ -193,7 +192,7 @@ int main(int argc, char **argv) {
     block_edges();
     block_bigint(scale);
     #ifdef CONV_FAST
-    std::printf("conv_fast.hpp / conv3.hpp: ALL OK\n");
+    std::printf("conv.hpp / conv3.hpp: ALL OK\n");
 #else
     std::printf("conv.hpp / conv3.hpp: ALL OK\n");
 #endif

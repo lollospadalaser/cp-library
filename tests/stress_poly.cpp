@@ -7,8 +7,6 @@
 //
 //   (1) poly_inv      a * inv == 1 (mod x^n)                       random a with a[0] != 0
 //   (2) poly_divmod   b*q + r == a exactly, deg r < deg b          deg a <,=,> deg b, |b| = 1
-//   (3) poly_ln       (ln a)' == a'/a, ln(1) == 0, ln(ab) == ln a + ln b
-//   (4) poly_exp      ln(exp a) == a, exp(a)[0] == 1, (exp a)' == a' * exp a
 //   (5) poly_sqrt     s*s == a (mod x^n), s[0] == 1, sqrt(a*a) == a
 //   (6) poly_pow      vs repeated squaring (small k), vs exp(k ln a) and vs the binomial series
 //                     sum_j C(k,j) b^j (large k), and pow(a,k)pow(a,m) == pow(a,k+m)
@@ -17,11 +15,7 @@
 //
 // Build:  clang++ -std=c++17 -O2 -I .. stress_poly.cpp -o stress_poly
 //         clang++ -std=c++17 -O2 -g -fsanitize=address,undefined -I .. stress_poly.cpp -o stress_poly_san
-//         clang++ -std=c++17 -O2 -DCONV_FAST -I .. stress_poly.cpp -o stress_poly_fast   (other conv core)
 // Run:    ./stress_poly [scale]        (scale multiplies the random repetition counts, default 1)
-#ifdef CONV_FAST
-#include "conv_fast.hpp"      // must come first: poly.hpp then builds on that core
-#endif
 #include "poly.hpp"
 #include "poly_extra.hpp"
 
@@ -428,77 +422,7 @@ static void block_divmod(int scale) {
     ok("poly_divmod");
 }
 
-// ---------------------------------------------------------------------------- (3) poly_ln
 
-template <int P>
-static void block_ln(const std::vector<int> &sizes, int scale) {
-    using Z = mint<P>;
-    G_op = "poly_ln";
-    for (int n : sizes) {
-        for (int rep = 0; rep < scale; rep++) {
-            auto a = rnd<P>(rnd_len(2 * n));
-            a[0] = Z(1);
-            G_n = n; G_idx = -1;
-            auto lg = poly_ln(a, n);
-            if (at(lg, 0) != Z(0)) { G_idx = 0; fail("poly_ln: constant term != 0 for a[0] == 1"); }
-            check_ln_identity(a, lg, n);
-        }
-    }
-    for (int n : {1, 2, 3, 7, 64, 100, 257, 1000, 4096}) {              // ln(1) == 0
-        G_n = n; G_idx = -1;
-        auto z = poly_ln(std::vector<Z>{Z(1)}, n);
-        for (int i = 0; i < n; i++) if (at(z, i) != Z(0)) { G_idx = i; fail("ln(1) != 0"); }
-    }
-    for (int rep = 0; rep < 5 * scale; rep++) {                          // ln(ab) == ln a + ln b
-        int n = 1 + int(RNG() % 100);
-        auto a = rnd<P>(1 + int(RNG() % 30));
-        auto b = rnd<P>(1 + int(RNG() % 30));
-        a[0] = Z(1), b[0] = Z(1);
-        G_n = n; G_idx = -1;
-        auto lhs = poly_ln(poly_mul(a, b), n);
-        auto rhs = poly_add(poly_ln(a, n), poly_ln(b, n));
-        for (int i = 0; i < n; i++)
-            if (at(lhs, i) != at(rhs, i)) { G_idx = i; fail("ln(a*b) != ln a + ln b"); }
-    }
-    ok("poly_ln");
-}
-
-// ---------------------------------------------------------------------------- (4) poly_exp
-
-template <int P>
-static void block_exp(const std::vector<int> &sizes, int scale) {
-    using Z = mint<P>;
-    G_op = "poly_exp";
-    for (int n : sizes) {
-        for (int rep = 0; rep < scale; rep++) {
-            auto a = rnd<P>(rnd_len(2 * n));
-            a[0] = Z(0);
-            G_n = n; G_idx = -1;
-            auto e = poly_exp(a, n);
-            if (at(e, 0) != Z(1)) { G_idx = 0; fail("poly_exp: constant term != 1"); }
-            auto back = poly_ln(e, n);                       // ln(exp a) == a
-            for (int i = 0; i < n; i++)
-                if (at(back, i) != at(a, i)) { G_idx = i; fail("poly_ln(poly_exp(a,n),n) != a mod x^n"); }
-            if (n > 1) {                                     // (exp a)' == a' * exp a
-                auto ref = trunc_mul(deriv_ref(a, n - 1), e, n - 1);
-                auto got = deriv_ref(e, n - 1);
-                for (int i = 0; i < n - 1; i++)
-                    if (at(got, i) != at(ref, i)) { G_idx = i; fail("(exp a)' != a' * exp a mod x^(n-1)"); }
-            }
-        }
-    }
-    {   // exp(0) == 1
-        std::vector<Z> z(64, Z(0));
-        G_n = 100; G_idx = -1;
-        auto e = poly_exp(z, 100);
-        for (int i = 0; i < 100; i++)
-            if (at(e, i) != (i == 0 ? Z(1) : Z(0))) { G_idx = i; fail("poly_exp(0,100) != 1"); }
-        // n = 1
-        auto e1 = poly_exp(std::vector<Z>{Z(0)}, 1);
-        if (at(e1, 0) != Z(1)) { G_idx = 0; fail("n=1: exp(0)[0] != 1"); }
-    }
-    ok("poly_exp");
-}
 
 // ---------------------------------------------------------------------------- (5) poly_sqrt
 
@@ -554,7 +478,7 @@ static void block_pow(int scale) {
         expect_trunc("poly_pow vs repeated squaring", poly_pow(a, k, n), naive_pow(a, k, n), n);
     }
 
-    // (b) large k with a[0] == 1: vs exp(k ln a) and vs the binomial series
+    // (b) large k with a[0] == 1: vs the binomial series
     const long long big_k[] = {1000, 123456, 1000000007LL, (long long)P - 1, 1000000000000000000LL};
     const int big_k_n = int(sizeof(big_k) / sizeof(big_k[0]));
     for (int rep = 0; rep < 8 * scale; rep++) {
@@ -564,11 +488,6 @@ static void block_pow(int scale) {
         long long k = big_k[int(RNG() % (unsigned)big_k_n)];
         G_n = n; G_idx = -1;
         auto got = poly_pow(a, k, n);
-        auto la = poly_ln(a, n);
-        std::vector<Z> ka(n, Z(0));
-        Z kz(k);
-        for (int i = 0; i < n; i++) ka[i] = at(la, i) * kz;
-        expect_trunc("poly_pow vs poly_exp(k * poly_ln(a))", got, poly_exp(ka, n), n);
         expect_trunc("poly_pow vs binomial series sum_j C(k,j) b^j", got, naive_pow_unit(a, k, n), n);
         // pow(a,k) * pow(a,m) == pow(a,k+m)
         long long m = 12345;
@@ -695,8 +614,6 @@ static void block_edges() {
         long long k = 5;
         G_n = 1; G_idx = -1;
         if (at(poly_inv(a, 1), 0) * a[0] != Z(1)) { G_idx = 0; fail("n=1: poly_inv"); }
-        if (at(poly_ln(std::vector<Z>{Z(1)}, 1), 0) != Z(0)) { G_idx = 0; fail("n=1: poly_ln(1)"); }
-        if (at(poly_exp(std::vector<Z>{Z(0)}, 1), 0) != Z(1)) { G_idx = 0; fail("n=1: poly_exp(0)"); }
         if (at(poly_sqrt(std::vector<Z>{Z(1)}, 1), 0) != Z(1)) { G_idx = 0; fail("n=1: poly_sqrt(1)"); }
         Z want = a[0].pow(k);
         if (at(poly_pow(a, k, 1), 0) != want) { G_idx = 0; fail("n=1: poly_pow"); }
@@ -724,20 +641,6 @@ static void block_edges() {
             auto prod = trunc_mul(u, inv, n);
             for (int i = 0; i < n; i++)
                 if (at(prod, i) != (i == 0 ? Z(1) : Z(0))) { G_idx = i; fail("n > |a|: poly_inv"); }
-
-            auto l = rnd<P>(len);
-            l[0] = Z(1);
-            auto lg = poly_ln(l, n);
-            if (at(lg, 0) != Z(0)) { G_idx = 0; fail("n > |a|: poly_ln constant term"); }
-            check_ln_identity(l, lg, n);
-
-            auto e0 = rnd<P>(len);
-            e0[0] = Z(0);
-            auto e = poly_exp(e0, n);
-            if (at(e, 0) != Z(1)) { G_idx = 0; fail("n > |a|: poly_exp constant term"); }
-            auto back = poly_ln(e, n);
-            for (int i = 0; i < n; i++)
-                if (at(back, i) != at(e0, i)) { G_idx = i; fail("n > |a|: ln(exp a) != a"); }
 
             auto s0 = rnd<P>(len);
             s0[0] = Z(1);
@@ -791,30 +694,6 @@ static void block_big() {
             check_divmod(a, b, n);
         }
 
-        G_op = "poly_ln"; G_n = n; G_idx = -1;
-        {
-            auto a = rnd<P>(half);
-            a[0] = Z(1);
-            auto lg = poly_ln(a, n);
-            if (at(lg, 0) != Z(0)) { G_idx = 0; fail("large n: ln constant term"); }
-            check_ln_identity(a, lg, n);
-        }
-
-        G_op = "poly_exp"; G_n = n; G_idx = -1;
-        {
-            auto a = rnd<P>(half);
-            a[0] = Z(0);
-            auto e = poly_exp(a, n);
-            if (at(e, 0) != Z(1)) { G_idx = 0; fail("large n: exp constant term"); }
-            auto back = poly_ln(e, n);
-            for (int i = 0; i < n; i++)
-                if (at(back, i) != at(a, i)) { G_idx = i; fail("large n: ln(exp a) != a"); }
-            auto ref = trunc_mul(deriv_ref(a, n - 1), e, n - 1);
-            auto got = deriv_ref(e, n - 1);
-            for (int i = 0; i < n - 1; i++)
-                if (at(got, i) != at(ref, i)) { G_idx = i; fail("large n: (exp a)' != a' * exp a"); }
-        }
-
         G_op = "poly_sqrt"; G_n = n; G_idx = -1;
         {
             auto a = rnd<P>(half);
@@ -834,10 +713,7 @@ static void block_big() {
             u[0] = Z(1);
             long long k = 1000000000000000000LL;
             auto got = poly_pow(u, k, n);
-            auto la = poly_ln(u, n);
-            std::vector<Z> ka(n, Z(0));
-            for (int i = 0; i < n; i++) ka[i] = at(la, i) * Z(k);
-            expect_trunc("large n: poly_pow vs exp(k ln a)", got, poly_exp(ka, n), n);
+            expect_trunc("large n: poly_pow(a,k)*poly_pow(a,1) ", trunc_mul(got, u, n), poly_pow(u, k + 1, n), n);
         }
 
         G_op = "bostan_mori"; G_n = n; G_idx = -1;
@@ -860,8 +736,6 @@ static void run_suite(int scale, const std::vector<int> &sizes, bool big) {
     block_basic<P>(scale);
     block_inv<P>(sizes, scale);
     block_divmod<P>(scale);
-    block_ln<P>(sizes, scale);
-    block_exp<P>(sizes, scale);
     block_sqrt<P>(sizes, scale);
     block_pow<P>(scale);
     block_bostan<P>(scale);

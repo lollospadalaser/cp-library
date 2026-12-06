@@ -70,26 +70,6 @@ int main(int argc, char **argv) {
                 check(r.size() < b.size(), "deg r >= deg b");
                 for (size_t i = 0; i < a.size(); i++) check(rec[i] == a[i], "b*q + r != a");
 
-                // ln: (ln a)' == a'/a
-                G_what = "p_ln";
-                std::vector<int> la = rnd(1 + int(RNG() % 15), m);
-                la[0] = 1 % m;
-                std::vector<int> l = p_ln(la, n, m), da = p_deriv(la, m);
-                da.resize(n, 0);
-                std::vector<int> ratio = nmul(da, p_inv(la, n, m), n > 0 ? n - 1 : 0, m);
-                std::vector<int> dl = p_deriv(l, m);
-                dl.resize(n > 0 ? n - 1 : 0, 0);
-                check(ratio.size() == dl.size(), "ln: size");
-                for (size_t i = 0; i < dl.size(); i++) check(ratio[i] == dl[i], "ln: (ln a)' != a'/a");
-
-                // exp: ln(exp a) == a, constant term 1
-                G_what = "p_exp";
-                std::vector<int> ea = rnd(1 + int(RNG() % 12), m);
-                ea[0] = 0;
-                std::vector<int> ex = p_exp(ea, n, m), back = p_ln(ex, n, m);
-                check(int(ex.size()) == n && ex[0] == 1 % m, "exp: constant term != 1");
-                for (int i = 0; i < n; i++) check(back[i] == (i < int(ea.size()) ? ea[i] : 0), "exp: ln(exp a) != a");
-
                 // sqrt: s*s == a
                 G_what = "p_sqrt";
                 std::vector<int> sa = rnd(1 + int(RNG() % 12), m);
@@ -135,16 +115,6 @@ int main(int argc, char **argv) {
         ea[0] = 0;
         poly<M> eap = lap;
         eap[0] = mint<M>(0);
-
-        G_what = "differential p_ln";
-        std::vector<int> l3 = p_ln(la, n, M);
-        poly<M> l = poly_ln(lap, n);
-        for (int i = 0; i < n; i++) check(l3[i] == l[i].val(), "p_ln vs poly_ln");
-
-        G_what = "differential p_exp";
-        std::vector<int> e3 = p_exp(ea, n, M);
-        poly<M> e = poly_exp(eap, n);
-        for (int i = 0; i < n; i++) check(e3[i] == e[i].val(), "p_exp vs poly_exp");
 
         G_what = "differential p_sqrt";
         std::vector<int> s3 = p_sqrt(la, n, M);

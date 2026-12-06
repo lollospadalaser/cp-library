@@ -1,6 +1,6 @@
 #pragma once
 // poly.hpp — polynomials over mint<P>, P prime.  Poly: +, -, * (convolution), scalar *, deriv,
-// integ, inv, ln, exp, pow (all truncated mod x^n).  Include conv_fast.hpp first for the radix-4 core.
+// integ, inv, pow (all truncated mod x^n).  poly_extra.hpp adds divmod, sqrt, bostan_mori.
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif
@@ -74,19 +74,6 @@ template<int P> struct Poly : vector<mint<P>>{
 			r = (r * 2 - r * r * this->modxk(m)).modxk(m);
 		return r.modxk(k);
 	}
-	Poly ln(int k = 0) const{
-		if(!k)
-			k = n();
-		return (deriv() * inv(k)).modxk(k - 1).integ().modxk(k);
-	}
-	Poly exp(int k = 0) const{
-		if(!k)
-			k = n();
-		Poly r{1};
-		for(int m = 2; m < 2 * k; m <<= 1)
-			r = (r - r * (r.ln(m) - this->modxk(m)).modxk(m)).modxk(m);
-		return r.modxk(k);
-	}
 	Poly pow_bin(unsigned long long k, int len) const{
 		Poly r{1}, b = this->modxk(len);
 		for(; k; k >>= 1){
@@ -95,7 +82,8 @@ template<int P> struct Poly : vector<mint<P>>{
 			if(k >> 1)
 				b = (b * b).modxk(len);
 		}
-		return r.modxk(len);
+		r.resize(len);
+		return r;
 	}
 	Poly pow(long long k, int len) const{
 		if(!len)
@@ -113,8 +101,6 @@ template<int P> Poly<P> poly_trim(const vector<mint<P>> &a){ return Poly<P>(a).t
 template<int P> Poly<P> poly_deriv(const vector<mint<P>> &a){ return Poly<P>(a).deriv(); }
 template<int P> Poly<P> poly_integ(const vector<mint<P>> &a){ return Poly<P>(a).integ(); }
 template<int P> Poly<P> poly_inv(const vector<mint<P>> &a, int k){ return Poly<P>(a).inv(k); }
-template<int P> Poly<P> poly_ln(const vector<mint<P>> &a, int k){ return Poly<P>(a).ln(k); }
-template<int P> Poly<P> poly_exp(const vector<mint<P>> &a, int k){ return Poly<P>(a).exp(k); }
 template<int P> Poly<P> poly_pow(const vector<mint<P>> &a, long long k, int len){ return Poly<P>(a).pow(k, len); }
 template<int P> mint<P> poly_eval(const vector<mint<P>> &a, mint<P> x){ return Poly<P>(a).eval(x); }
 template<int P> using poly = Poly<P>;
