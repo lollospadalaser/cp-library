@@ -7,20 +7,20 @@ deleted without touching the rest.
 
 | file | fastest | what it is |
 |---|---|---|
-| `seg.hpp` | — | `SegTree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
-| `lazy_seg.hpp` | — | `LazySegTree<Info, Tag>`: the above plus range updates |
+| `seg.hpp` | — | `segtree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
+| `lazy_seg.hpp` | — | `lazyseg<Info, Tag>`: the above plus range updates |
 | `conv.hpp` | — | `conv`: convolution modulo a friendly prime (radix-2 NTT, cached twiddles) |
-| `poly.hpp` | — | `Poly<P>`: `+ - *`, scalar `*`, `deriv`, `integ`, `eval`, `inv`, `pow` — friendly prime |
+| `poly.hpp` | — | `poly<P>`: `+ - *`, scalar `*`, `deriv`, `integ`, `eval`, `inv`, `pow` — friendly prime |
 | `poly_extra.hpp` | — | `poly_divmod`, `poly_sqrt`, `bostan_mori`: the operations a contest template rarely needs, built on `poly.hpp` |
 | `xor.hpp` | — | `xor_conv(a, b)` and `wht`: XOR convolution via the Walsh-Hadamard transform |
-| `poly3.hpp` | — | `Poly3`: the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
+| `poly3.hpp` | — | `poly3`: the same operations for a modulus that is not NTT-friendly (1e9+7, …) |
 | `poly3_extra.hpp` | — | `p_divmod`, `p_sqrt`, `bostan_mori` for that modulus |
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
-| `bits.hpp` | — | `Bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
-| `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
-| `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
-| `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
-| `euler.hpp` | — | `Euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 681 chars |
+| `bits.hpp` | — | `bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
+| `mat.hpp` | — | `mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
+| `geo.hpp` | — | `pt`/`line`/`qpt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
+| `flow.hpp` | — | `dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
+| `euler.hpp` | — | `euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 681 chars |
 | `dsu.hpp` | — | `dsu`: disjoint set union, union by size + path compression — 20 lines |
 | `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
 | `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`pb`/`sz`/`nl`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
@@ -98,8 +98,8 @@ and when pushing pending updates down to the children.
 ### Tree methods
 
 **Building**
-- `SegTree(const vector<Info>& a)` / `LazySegTree(const vector<Info>& a)` — build from your array. O(n). *required*
-- `SegTree(int n)` / `LazySegTree(int n)` — n elements, all `e()`; fill later with `set`. O(n). *optional*
+- `segtree(const vector<Info>& a)` / `lazyseg(const vector<Info>& a)` — build from your array. O(n). *required*
+- `segtree(int n)` / `lazyseg(int n)` — n elements, all `e()`; fill later with `set`. O(n). *optional*
 
 **Queries**
 - `prod(l, r)` — summary of `a[l..r)`; `e()` when the range is empty. Endpoints are clamped to
@@ -175,7 +175,7 @@ int main() {
     int n, q; cin >> n >> q;
     vector<SumInfo> a(n);
     for (auto& x : a) cin >> x.s;
-    LazySegTree<SumInfo, AddTag> st(a);
+    lazyseg<SumInfo, AddTag> st(a);
     while (q--) {
         int op, l, r; cin >> op >> l >> r; --l;
         if (op == 1) { long long c; cin >> c; st.apply(l, r, {c}); }
@@ -196,7 +196,7 @@ struct MaxInfo {
 
 vector<MaxInfo> a(n);
 for (auto& x : a) cin >> x.m;
-SegTree<MaxInfo> seg(a);
+segtree<MaxInfo> seg(a);
 
 seg.set(p, {seg.get(p).m + x});     // "a[p] += x": read, add, write back
 seg.prod(l, r).m;                   // max of a[l..r)
@@ -303,22 +303,22 @@ auto C = [&](int a, int b) { return (b < 0 || b > a) ? Z(0) : fac[a] * ifac[b] *
 
 ## Matrices (mat.hpp)
 
-`Mat<N>` is a fixed-size N×N matrix with O(N³) multiplication and binary exponentiation. You pick the
+`mat<N>` is a fixed-size N×N matrix with O(N³) multiplication and binary exponentiation. You pick the
 size once, where you write it.
 
 ```cpp
-Mat<2> F;                                      // 2x2, elements are mint<> (mod 1e9+7)
+mat<2> F;                                      // 2x2, elements are mint<> (mod 1e9+7)
 F[0][0] = F[0][1] = F[1][0] = 1;
 cout << F.pow(n)[0][1];                        // F^n in O(N^3 log n)
-Mat<2> A = Mat<2>::id();                       // identity
+mat<2> A = mat<2>::id();                       // identity
 A = A * B;   A *= B;   A = B.tran();   A = A + B;
-Mat<3, mint<998244353>> G;                     // any size, any modular type
-Mat<3, long long> H;                           // or any other element type
+mat<3, mint<998244353>> G;                     // any size, any modular type
+mat<3, long long> H;                           // or any other element type
 ```
 
 ### Members
 - `m[i][j]` — the elements; `a[i][j]` always works, `m[i][j]` needs the optional `operator[]`.
-- `Mat<N>::id()` — the identity matrix. *required*
+- `mat<N>::id()` — the identity matrix. *required*
 - `A * B`, `A *= B` — matrix product, O(N³). *required*
 - `A.pow(e)` — `A^e` by binary exponentiation; `A.pow(0)` is the identity. O(N³ log e). *required*
 - `A + B`, `A - B`, `A.tran()` — *optional*
@@ -327,7 +327,7 @@ Mat<3, long long> H;                           // or any other element type
 Measured on this machine (clang++ -O2, arm64; reproduce with `tests/bench_mat.cpp`), nanoseconds per
 matrix multiply:
 
-| N | `Mat<N>` | runtime-size `vector<Z>` | same, reusing the output |
+| N | `mat<N>` | runtime-size `vector<Z>` | same, reusing the output |
 |---|---|---|---|
 | 2 | 3.4 | 14.3 | 9.4 |
 | 3 | 12.0 | 26.1 | 17.1 |
@@ -338,7 +338,7 @@ matrix multiply:
 A compile-time size is 4× faster than a runtime-sized matrix at N=2, 2.2× at N=3 and still faster at
 N=8; the two only meet around N=16, which is not a size you exponentiate by hand. So the header ships
 the fixed-size version only — it is also the shortest. If a size really does come from the input, use
-`Mat<MAX>` and touch only the first n rows and columns.
+`mat<MAX>` and touch only the first n rows and columns.
 
 Also measured: hand-unrolling the 2×2 case gains nothing over what the compiler already emits, so it
 is not worth the code. (An earlier version of this note claimed that `Z a[MAX][MAX]` used with a
@@ -348,7 +348,7 @@ stride.)
 
 ### Example: Fibonacci in O(log n) (`example_mat.cpp`)
 ```cpp
-Mat<2> F;  F[0][0] = 1, F[0][1] = 1, F[1][0] = 1;
+mat<2> F;  F[0][0] = 1, F[0][1] = 1, F[1][0] = 1;
 cout << F.pow(n - 1)[0][0];                    // F(n) mod 1e9+7, n up to 1e18, 0.32 us per query
 ```
 Checked against an independent fast-doubling computation: F(10^18) = 209783453, F(100) = 687995182.
@@ -356,17 +356,17 @@ Checked against an independent fast-doubling computation: F(10^18) = 209783453, 
 ### Tests
 - `./stress_mat 20` — random op sequences for N = 1..8 over four moduli (1e9+7, 998244353, a composite
   one, and 1) against an independent 128-bit reference, plus the power laws (`A^a · A^b = A^(a+b)`,
-  `A^2a = (A^a)²`), the identity, transpose, and `Mat<3, long long>` for the generic element type.
+  `A^2a = (A^a)²`), the identity, transpose, and `mat<3, long long>` for the generic element type.
 - `./bench_mat` — the table above and one `A.pow(10^18)` per size.
 
 ## Bit vectors (bits.hpp)
 
-`Bits<N>` is a fixed-size bit vector of N bits, stored in 64-bit words. You pick N where you write the
-code; for a size that comes from the input use `Bits<MAX>` and touch only the first m bits. Every
+`bits<N>` is a fixed-size bit vector of N bits, stored in 64-bit words. You pick N where you write the
+code; for a size that comes from the input use `bits<MAX>` and touch only the first m bits. Every
 operator runs over whole words, so one `&` costs N/64 machine operations instead of N.
 
 ```cpp
-Bits<1001> a, b;
+bits<1001> a, b;
 a.set(3);  a.reset(3);  a.flip(0);  if (a[3]) ...        // single bits
 a.count();  a.any();  a.none();  a.all();                // popcount and friends
 a | b;  a & b;  a ^ b;  ~a;  a << 3;  a >> 3;  a - b;  a + b;
@@ -383,7 +383,7 @@ a.find_first();  a.find_next(i);  a.to_string();  a == b;
 - `a.trim(m)` — keep only the first m bits (needed when `N` is larger than the vector you actually
   use; the addition form below needs it after every step).
 - `a.find_first()`, `a.find_next(i)` — next set bit, or N if there is none. *optional*
-- `a.to_string()`, `a == b`, `a != b`, `Bits<N>(string)` — *optional*
+- `a.to_string()`, `a == b`, `a != b`, `bits<N>(string)` — *optional*
 - `a.w[i]` — the raw words are public, for hand-written loops.
 
 `~`, `<<` and `>>` are masked to N bits, so `count()` is never fooled by stray high bits and
@@ -395,11 +395,11 @@ The classic use is LCS in O(nm/64). Keep one bit vector `S`; for each character 
 (Allison–Dix, the formulation in the papers and in every CP library):
 
 ```cpp
-Bits<MAXM> match[26], S;                       // match[c]: bit j set iff b[j] == c
+bits<MAXM> match[26], S;                       // match[c]: bit j set iff b[j] == c
 for (int j = 0; j < m; j++) match[b[j] - 'a'].set(j);
 for (char c : a) {
-    Bits<MAXM> X = match[c - 'a'] | S;
-    Bits<MAXM> Y = S << 1;  Y.set(0);
+    bits<MAXM> X = match[c - 'a'] | S;
+    bits<MAXM> Y = S << 1;  Y.set(0);
     S = X & ~(X - Y);                          // needs the word-wide subtraction
 }
 cout << S.count();                             // the LCS length
@@ -409,15 +409,15 @@ There is a second published formulation (Crochemore et al., and Hyyrö's 4-opera
 uses addition instead — the answer is `m - count(V)`:
 
 ```cpp
-Bits<MAXM> V;  V.set();  V.trim(m);            // V starts as m ones
+bits<MAXM> V;  V.set();  V.trim(m);            // V starts as m ones
 for (char c : a) {
-    Bits<MAXM> U = V & match[c - 'a'];
+    bits<MAXM> U = V & match[c - 'a'];
     V = (V + U) | (V - U);
     V.trim(m);                                 // V + U carries out of bit m-1: cut it back
 }
 ```
 
-The subtraction form masks itself (`X - Y` only ever produces bits below m), so `Bits<MAXM>` with
+The subtraction form masks itself (`X - Y` only ever produces bits below m), so `bits<MAXM>` with
 `m < MAXM` is safe as is. The addition form is **not** self-masking: without `trim(m)` the carry out
 of bit `m-1` stays in the vector and inflates the popcount — that is a silent wrong answer, and it is
 the one pitfall worth remembering here.
@@ -439,8 +439,8 @@ four passes, so fusing all four operations into a single word loop is **2.2×** 
 (93 vs 204 ms):
 
 ```cpp
-constexpr int W = Bits<MAXN>::W;
-Bits<MAXN> R;
+constexpr int W = bits<MAXN>::W;
+bits<MAXN> R;
 unsigned long long borrow = 0, carry = 0;
 for (int i = 0; i < W; i++) {
     unsigned long long v = V.w[i], u = v & M.w[i];          // U = V & match
@@ -450,7 +450,7 @@ for (int i = 0; i < W; i++) {
     borrow = (ull)(d > v) | (ull)(q > d);
     R.w[i] = p | q;
 }
-R.w[W - 1] &= Bits<MAXN>::LAST;  R.trim(m);  V = R;
+R.w[W - 1] &= bits<MAXN>::LAST;  R.trim(m);  V = R;
 ```
 
 At n ≈ 1000 (16 words) the fused version is *slower* (0.017 vs 0.011 ms): everything already fits in
@@ -556,7 +556,7 @@ instead of a data-dependent wrong answer.
 ### Decision problems: a zero test needs no CRT
 When all you need is "is this coefficient zero" (string matching, wildcard matching), the three-prime
 rebuild is wasted work. If `p1*p2 | v` and `|v| < p1*p2`, then `v = 0` — so two plain convolutions plus
-`(x ≡ 0 mod p1 && x ≡ 0 mod p2)` is already exact, no Garner and no third prime. Checked numerically:
+`(x ≡ 0 mod p1 && x ≡ 0 mod p2)` is already exact, no garner and no third prime. Checked numerically:
 2000 random convolutions with coefficients in `[-1000, 1000]`, 81 509 nonzero coefficients, **0
 disagreements** against `conv_ll`.
 
@@ -609,11 +609,11 @@ random inputs, the empty and 1×1 cases, and the textbook "count pairs by xor" a
 ## Polynomials (poly.hpp, poly3.hpp)
 
 Newton iteration on top of the convolution you already have. `poly.hpp` is a struct over `mint<P>` for
-a friendly prime; `poly3.hpp` is `Poly3`, the same operations for a hostile modulus (every product is
+a friendly prime; `poly3.hpp` is `poly3`, the same operations for a hostile modulus (every product is
 three NTTs + CRT, 3-4× slower) with the modulus as a member. Coefficient `i` is the coefficient of `x^i`.
 
 ```cpp
-Poly<998244353> a(5), b(1);      // a + b and a * b are convolution
+poly<998244353> a(5), b(1);      // a + b and a * b are convolution
 auto i = a.inv(n);               // a^-1 mod x^n
 auto p = a.pow(k, n);            // a^k mod x^n, k up to 1e18
 auto d = a.deriv();              // also integ(), eval(x), modxk(n), trim()
@@ -621,7 +621,7 @@ auto [q, r] = poly_divmod(a, b); // poly_extra.hpp: a = b*q + r, deg r < deg b
 auto s = a.sqrt(n);              // poly_extra.hpp
 auto c = bostan_mori(p, q, k);   // poly_extra.hpp: [x^k] p/q, k-th term of a recurrence
 
-Poly3 z(v, 1000000007);          // hostile modulus, same methods
+poly3 z(v, 1000000007);          // hostile modulus, same methods
 ```
 
 There are no free-function aliases: `poly_mul(a, b)` was `a * b`, so it is gone, and the tests keep
@@ -696,12 +696,12 @@ angles, distances) are a separate concern and are not in this header.
 
 | member | meaning |
 |---|---|
-| `Pt{x,y}`, `dot`, `cross` | `cross(u,v) = u.x·v.y − u.y·v.x`, in `__int128`; `len2()` = squared distance |
+| `pt{x,y}`, `dot`, `cross` | `cross(u,v) = u.x·v.y − u.y·v.x`, in `__int128`; `len2()` = squared distance |
 | `orient(a,b,c)` | +1 if `c` is left of `a→b`, −1 right, 0 collinear |
 | `on_seg(a,b,p)` | `p` on the **closed** segment `ab`; `a == b` allowed |
 | `seg_int(a,b,c,d)` | 0 disjoint, 1 proper crossing, 2 touching/overlapping |
-| `Line{a,b,c}` = `a·x + b·y + c = 0` | `line_of(p,q)`, `perp_bisector(p,q)`, `same_line(l,m)`, `line_sgn(l,p)` |
-| `QPt{x,y,d}` | exact rational point `(x/d, y/d)`, `d > 0`, reduced — what `line_inter` returns |
+| `line{a,b,c}` = `a·x + b·y + c = 0` | `line_of(p,q)`, `perp_bisector(p,q)`, `same_line(l,m)`, `line_sgn(l,p)` |
+| `qpt{x,y,d}` | exact rational point `(x/d, y/d)`, `d > 0`, reduced — what `line_inter` returns |
 | `line_inter(l,m,out)` | `false` iff the lines are parallel (identical included), else the exact meeting point |
 | `area2(poly)` | signed doubled area (shoelace), positive counter-clockwise |
 | `convex_hull(pts, keep_collinear=false)` | monotone chain, CCW, strictly convex, first point not repeated; all-collinear input gives the segment (both endpoints, or every distinct point when `keep_collinear`) |
@@ -713,7 +713,7 @@ Three invariants carry the whole header:
 - `cross(u,v) == 0` ⇔ `u ∥ v`; `|cross(u,v)|` = area of the parallelogram spanned by `u,v` = twice the
   triangle. So parallelism, collinearity and degeneracy are one test at degree 2 — never write
   `dot² == |u|²·|v|²` (degree 4, overflows `ll` at 4·10⁹ differences).
-- A normalised `Line` triple is **unique per line** (`gcd(|a|,|b|,|c|) = 1`, then sign fixed by
+- A normalised `line` triple is **unique per line** (`gcd(|a|,|b|,|c|) = 1`, then sign fixed by
   `a > 0` or `a == 0 && b > 0`), so "same line" is `==` on three integers. `same_line` normalises both
   arguments itself; `line_inter` returning `false` is already the parallel case, so no caller ever
   needs to compute that gcd for a decision.
@@ -734,8 +734,8 @@ Two circles with a common centre through `P,Q` and `R,S` exist iff the perpendic
 and `RS` meet. That is four lines of code:
 
 ```cpp
-Line l1 = perp_bisector(p, q), l2 = perp_bisector(r, s);
-QPt o;
+line l1 = perp_bisector(p, q), l2 = perp_bisector(r, s);
+qpt o;
 bool ok = line_inter(l1, l2, o) || same_line(l1, l2);
 ```
 
@@ -829,14 +829,14 @@ component table, a 20 000-long path, self-merges and the same pair merged three 
 
 ## Max flow (flow.hpp)
 
-`Dinic` — one flat edge array of `{to, residual, original}`, recursive blocking-flow dfs, `long long`
+`dinic` — one flat edge array of `{to, residual, original}`, recursive blocking-flow dfs, `long long`
 capacities, 46 code lines (72 lines including the 19-line comment header and the 5 includes; benq's
-Dinic is 49 lines with no min cut, no per-edge flow, no limit and no scaling). One file: the fastest version is also the shortest, so there
+dinic is 49 lines with no min cut, no per-edge flow, no limit and no scaling). One file: the fastest version is also the shortest, so there
 is no `_fast` twin.
 
 | call | meaning |
 |---|---|
-| `Dinic(n)` | `n` vertices, 0-based |
+| `dinic(n)` | `n` vertices, 0-based |
 | `int addEdge(u, v, cap, rc = 0)` | add `u->v` with `cap`; `rc > 0` also gives the reverse arc that capacity (an undirected edge, or a Gomory–Hu edge). Returns the edge id |
 | `F calc(s, t, lim = ∞, scale = false)` | the max flow, or `min(maxflow, lim)`; `scale` turns capacity scaling on |
 | `F flow(id)` | net flow through that edge (`original - residual`): `[0, cap]` for a directed edge, `[-rc, cap]` for an undirected one |
@@ -871,7 +871,7 @@ is no `_fast` twin.
   "V ≤ 1e5 locally" claim is an `-O2` claim. 256 MB gives ~3.3M frames, 1 GB ~13M.
 
 ### What it deliberately does not have
-Hopcroft–Karp (Dinic is already O(E√V) on unit networks — 1e5+1e5 vertices with 2e5 edges, 150 ms),
+Hopcroft–Karp (dinic is already O(E√V) on unit networks — 1e5+1e5 vertices with 2e5 edges, 150 ms),
 a second engine (KACTL ships push-relabel; benq instead keeps `HLPP.h` in the same notebook — that is
 the right later addition, not this file), `change_edge`, scalable-by-default, and lower-bound
 circulation (a separate ~30-line wrapper over this one).
@@ -915,7 +915,7 @@ small shortcuts, or when a plain run has already blown the time limit.
   answers but contract edges: `s == t` answering `LLONG_MAX`, a `SEGV` from `inCut()` before any `calc`,
   negative capacities accepted silently, `c + rc` overflowing the reverse residual, and an out-of-range
   `s`/`t` writing past the level array. All five are fixed and covered.
-- Head-to-head against benq's `Dinic.h` pasted verbatim (same graphs, same answers, min of 3):
+- Head-to-head against benq's `dinic.h` pasted verbatim (same graphs, same answers, min of 3):
   V=1e5/E=1e6 184–206 ms vs 185; unit bipartite 2e5/4e5 285–288 vs 257; dense 1500 20.5 vs 23.3;
   2e5 vertices/4e5 edges 670 vs 685; adversarial chain n=2e4 18.5 s vs 17.2 (both hopeless — 1.5 ms scaled).
   So: parity within a few percent to ~12%, one family slower, and the extra features cost nothing.
@@ -926,13 +926,13 @@ small shortcuts, or when a plain run has already blown the time limit.
 
 ## Eulerian trail (euler.hpp)
 
-`Euler` — iterative Hierholzer over edge ids, **681 characters / 39 code lines** (KACTL's `EulerWalk` is
+`euler` — iterative Hierholzer over edge ids, **681 characters / 39 code lines** (KACTL's `EulerWalk` is
 376 characters but makes the caller build the adjacency *and* guess a start; benq's is 514 plus the 12
 macros his notebook defines). Uses `macros.hpp` for `vi`/`vpi`/`pb`/`sz`/`all`/`rep`.
 
 | call | meaning |
 |---|---|
-| `Euler(n, dir = false)` | `dir = false` undirected, `true` directed |
+| `euler(n, dir = false)` | `dir = false` undirected, `true` directed |
 | `int addEdge(u, v)` | returns the edge id. An undirected edge gets the **same** id in both endpoints, so one `used` flag kills the whole edge |
 | `vi tour(int s)` | the trail as edge ids in order, `{}` if this start or this graph gives none |
 | `void reset()` | clear the used flags — a tour consumes the graph |

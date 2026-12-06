@@ -1,5 +1,5 @@
 #pragma once
-// LazySegTree<Info, Tag> — one flat 2*size layout, no recursion, storage 2*size with size = smallest
+// lazyseg<Info, Tag> — one flat 2*size layout, no recursion, storage 2*size with size = smallest
 // power of two >= n (the classic recursive tree needs 4n). All ranges are 0-based half-open [l, r).
 // Define Tag:  static Tag id();  static Tag compose(const Tag& f, const Tag& g);   // f∘g: apply g first
 // Define Info: static Info e();  Info operator+(const Info& o) const;
@@ -14,14 +14,14 @@
 using namespace std;
 
 template <class Info, class Tag>
-struct LazySegTree {
+struct lazyseg {
 	int n; vector<Info> t; vector<Tag> z; int size, lg;   // t[1] = root, t[size + i] = element i, z[k] = tag of node k < size
 
-	LazySegTree(int n_) : n(n_) {                                                       // optional
+	lazyseg(int n_) : n(n_) {                                                       // optional
 		size = 1, lg = 0; while (size < n) size <<= 1, lg++;
 		t.assign(2 * size, Info::e()); z.assign(size, Tag::id());
 	}
-	LazySegTree(const vector<Info>& a) : LazySegTree(a.size()) {
+	lazyseg(const vector<Info>& a) : lazyseg(a.size()) {
 		for (int i = 0; i < n; i++) t[size + i] = a[i];
 		for (int k = size - 1; k >= 1; k--) update(k);
 	}

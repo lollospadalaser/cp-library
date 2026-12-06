@@ -3,7 +3,7 @@
 // use them without re-declaring them. Everything is #ifndef-guarded.
 // all/allr are NOT here either: a function-like macro named `all` breaks any `.all()` member
 // (bits.hpp has one) and std::bitset's. Deliberately NOT here: `#define f first` / `#define s second` — any function with a parameter named
-// s or f stops compiling (that is exactly why benq's Euler header cannot be built with his own prelude).
+// s or f stops compiling (that is exactly why benq's euler header cannot be built with his own prelude).
 #include <string>
 #include <utility>
 #include <vector>

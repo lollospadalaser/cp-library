@@ -36,7 +36,7 @@ static G chain_adv(int n) { G g{n, 0, n - 1};        // wide chain + cheap short
 static void run(const char *name, const G &g, bool scale, int reps, ll &f, double &best) {
     best = 1e18;
     for (int r = 0; r < reps; r++) {
-        Dinic d(g.n);
+        dinic d(g.n);
         for (auto &e : g.es) d.addEdge(e[0], e[1], e[2]);
         double t0 = now(); f = d.calc(g.s, g.t, numeric_limits<ll>::max(), scale); best = min(best, (now() - t0) * 1e3);
     }

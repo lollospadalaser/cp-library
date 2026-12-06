@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
     for (int it = 0; it < 200000 * scale; it++) {
         int n = 1 + rng() % 7, m = rng() % 10;
         bool dir = rng() % 2;
-        Euler E(n, dir);
+        euler E(n, dir);
         vector<array<int, 2>> es;
         for (int k = 0; k < m; k++) {
             int u = rng() % n, v = rng() % n;
@@ -103,7 +103,7 @@ int main(int argc, char **argv) {
         if (!isTrail(n, es, dir, t)) { if (++bad < 6) printf("NOT A TRAIL dir=%d\n", (int)dir); continue; }
 #if EULER_TOURS
         // tours(): every component balanced -> the union must be every edge, each part a circuit
-        Euler F(n, dir);
+        euler F(n, dir);
         for (auto &e : es) F.addEdge(e[0], e[1]);
         bool balanced = true;
         for (int v = 0; v < n; v++) balanced &= (F.bal[v] == 0);
@@ -121,7 +121,7 @@ int main(int argc, char **argv) {
     for (int it = 0; it < 20000 * scale; it++) {
         int n = 3 + rng() % 9, comps = 1 + rng() % 3, m = 0;
         bool dir = rng() % 2;
-        Euler E(n, dir);
+        euler E(n, dir);
         vector<array<int, 2>> es;
         vector<vector<int>> groups(comps);                       // vertex pool per component
         for (int v = 0; v < n; v++) groups[v % comps].push_back(v);
@@ -161,14 +161,14 @@ int main(int argc, char **argv) {
     // ---------- contract edges: explicit s, reset(), tours() on a non-Eulerian graph
     {
         vector<array<int, 2>> tri = {{0, 1}, {1, 2}, {2, 0}};
-        Euler C(3, false); for (auto &e : tri) C.addEdge(e[0], e[1]);
+        euler C(3, false); for (auto &e : tri) C.addEdge(e[0], e[1]);
         for (int s : {0, 1, 2}) {                                    // circuit: every vertex may start
             C.reset();
             auto t = C.tour(s); checks++;
             if (t.empty() || !isTrail(3, tri, false, t)) { if (++bad < 6) printf("circuit start %d rejected\n", s); }
         }
         vector<array<int, 2>> path = {{0, 1}, {1, 2}};
-        Euler P(3, false); for (auto &e : path) P.addEdge(e[0], e[1]);
+        euler P(3, false); for (auto &e : path) P.addEdge(e[0], e[1]);
         checks++;
         if (!P.tour(1).empty()) { if (++bad < 6) printf("mid-vertex start accepted on an open trail\n"); }
         for (int s : {0, 2}) {                                       // both ends are legal
@@ -176,14 +176,14 @@ int main(int argc, char **argv) {
             if (t.empty() || !isTrail(3, path, false, t)) { if (++bad < 6) printf("end start %d rejected\n", s); }
         }
         vector<array<int, 2>> dpath = {{0, 1}, {1, 2}};
-        Euler D(3, true); for (auto &e : dpath) D.addEdge(e[0], e[1]);
+        euler D(3, true); for (auto &e : dpath) D.addEdge(e[0], e[1]);
         for (int s : {0, 1, 2}) {                                    // directed: only vertex 0 may start
             D.reset(); auto t = D.tour(s); checks++;
             bool ok = (s == 0) ? (!t.empty() && isTrail(3, dpath, true, t)) : t.empty();
             if (!ok) { if (++bad < 6) printf("directed explicit start %d wrong\n", s); }
         }
 #if EULER_TOURS
-        Euler S(4, false);                                           // star: 4 odd -> tours() must refuse
+        euler S(4, false);                                           // star: 4 odd -> tours() must refuse
         for (auto e : {array<int, 2>{0, 1}, array<int, 2>{0, 2}, array<int, 2>{0, 3}}) S.addEdge(e[0], e[1]);
         checks++;
         auto parts = S.tours();
@@ -191,7 +191,7 @@ int main(int argc, char **argv) {
 #endif
         {
             vector<array<int, 2>> pr = {{0, 1}, {1, 2}};             // reset: the same object answers again
-            Euler R(3, false); for (auto &e : pr) R.addEdge(e[0], e[1]);
+            euler R(3, false); for (auto &e : pr) R.addEdge(e[0], e[1]);
             auto t1 = R.tour(0); R.reset(); auto t2 = R.tour(0); checks++;
             if (t1.empty() || t2.empty() || t1 != t2) { if (++bad < 6) printf("reset did not rebuild the graph\n"); }
         }

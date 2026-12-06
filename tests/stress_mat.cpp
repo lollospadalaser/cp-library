@@ -69,7 +69,7 @@ struct Ref {
 };
 
 template <int N, class Z>
-static void compare(const Mat<N, Z> &m, const Ref &r, const char *what) {
+static void compare(const mat<N, Z> &m, const Ref &r, const char *what) {
     for (int i = 0; i < N; i++)
         for (int j = 0; j < N; j++) {
             G_op = i * N + j;
@@ -78,7 +78,7 @@ static void compare(const Mat<N, Z> &m, const Ref &r, const char *what) {
 }
 
 template <int N, class Z>
-static void compare(const Mat<N, Z> &m, const Mat<N, Z> &r, const char *what) {
+static void compare(const mat<N, Z> &m, const mat<N, Z> &r, const char *what) {
     for (int i = 0; i < N; i++)
         for (int j = 0; j < N; j++) {
             G_op = i * N + j;
@@ -92,7 +92,7 @@ static void block(const char *name, int ops) {
     G_mod = Z::mod();
     const long long mod = Z::mod();
 
-    Mat<N, Z> A, B;
+    mat<N, Z> A, B;
     Ref ra(N, mod), rb(N, mod);
     for (int i = 0; i < N; i++)
         for (int j = 0; j < N; j++) {
@@ -120,7 +120,7 @@ static void block(const char *name, int ops) {
         compare<N, Z>(A, ra, "op result");
     }
 
-    Mat<N, Z> I = Mat<N, Z>::id();
+    mat<N, Z> I = mat<N, Z>::id();
     Ref ri = Ref::id(N, mod);
     compare<N, Z>(I, ri, "id");
     compare<N, Z>(A * I, ra, "A * id");
@@ -148,33 +148,33 @@ int main(int argc, char **argv) {
     if (scale < 1) scale = 1;
     int base = 300;
 
-    block<1, mint<1000000007>>("Mat<1> mod 1e9+7", base * scale);
-    block<2, mint<1000000007>>("Mat<2> mod 1e9+7", base * scale);
-    block<3, mint<1000000007>>("Mat<3> mod 1e9+7", base * scale);
-    block<4, mint<1000000007>>("Mat<4> mod 1e9+7", base * scale / 2);
-    block<5, mint<1000000007>>("Mat<5> mod 1e9+7", base * scale / 2);
-    block<8, mint<1000000007>>("Mat<8> mod 1e9+7", base * scale / 8);
-    block<2, mint<998244353>>("Mat<2> mod 998244353", base * scale);
-    block<3, mint<998244353>>("Mat<3> mod 998244353", base * scale);
-    block<4, mint<998244353>>("Mat<4> mod 998244353", base * scale / 2);
-    block<2, mint<12>>("Mat<2> mod 12 (composite)", base * scale);
-    block<3, mint<1>>("Mat<3> mod 1", base * scale / 4);
+    block<1, mint<1000000007>>("mat<1> mod 1e9+7", base * scale);
+    block<2, mint<1000000007>>("mat<2> mod 1e9+7", base * scale);
+    block<3, mint<1000000007>>("mat<3> mod 1e9+7", base * scale);
+    block<4, mint<1000000007>>("mat<4> mod 1e9+7", base * scale / 2);
+    block<5, mint<1000000007>>("mat<5> mod 1e9+7", base * scale / 2);
+    block<8, mint<1000000007>>("mat<8> mod 1e9+7", base * scale / 8);
+    block<2, mint<998244353>>("mat<2> mod 998244353", base * scale);
+    block<3, mint<998244353>>("mat<3> mod 998244353", base * scale);
+    block<4, mint<998244353>>("mat<4> mod 998244353", base * scale / 2);
+    block<2, mint<12>>("mat<2> mod 12 (composite)", base * scale);
+    block<3, mint<1>>("mat<3> mod 1", base * scale / 4);
 
     {
-        G_block = "Mat<3,long long>";
+        G_block = "mat<3,long long>";
         G_op = -1;
-        Mat<3, long long> A, B;
+        mat<3, long long> A, B;
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 3; j++) A[i][j] = (long long)(RNG() % 21) - 10, B[i][j] = (long long)(RNG() % 21) - 10;
-        Mat<3, long long> C = A * B;
+        mat<3, long long> C = A * B;
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 3; j++) {
                 long long want = 0;
                 for (int k = 0; k < 3; k++) want += A[i][k] * B[k][j];
                 check(C[i][j] == want, "long long element product");
             }
-        check((A * Mat<3, long long>::id()).a[1][2] == A.a[1][2], "long long identity");
-        std::printf("  Mat<3,long long>: OK (element type is generic)\n");
+        check((A * mat<3, long long>::id()).a[1][2] == A.a[1][2], "long long identity");
+        std::printf("  mat<3,long long>: OK (element type is generic)\n");
     }
 
     std::printf("mat.hpp: ALL OK\n");

@@ -63,8 +63,8 @@ int main(int argc, char **argv) {
         // non-negative values keep range sums monotone, which max_right/min_left require
         for (int i = 0; i < n; i++) v[i] = rep == 0 ? i + 1 : (long long)(RNG() % 4), a[i].s = v[i], b[i].s = v[i];
 
-        SegTree<Sum> st(a);
-        LazySegTree<SumL, Add> lt(b);
+        segtree<Sum> st(a);
+        lazyseg<SumL, Add> lt(b);
         int lo = -n - 2, hi = 2 * n + 2;
 
         G_what = "prod", G_n = n;
@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
             for (int r = lo; r <= hi; r++) {
                 G_l = l, G_r = r;
                 std::vector<SumL> c(b);
-                LazySegTree<SumL, Add> x(c);
+                lazyseg<SumL, Add> x(c);
                 x.apply(l, r, {1});
                 std::vector<long long> w(v);
                 for (int i = clamp(l, 0, n); i < clamp(r, 0, n); i++) w[i]++;

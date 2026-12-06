@@ -1,4 +1,4 @@
-// Complete example: PLAIN SegTree for point additions + range maximum queries.
+// Complete example: PLAIN segtree for point additions + range maximum queries.
 //
 // Input:
 //   n q
@@ -23,7 +23,7 @@ int main() {
     vector<MaxInfo> a(n);
     for (auto& x : a) std::scanf("%lld", &x.m);
 
-    SegTree<MaxInfo> seg(a);                    // build, O(n)
+    segtree<MaxInfo> seg(a);                    // build, O(n)
 
     while (q--) {
         int op;

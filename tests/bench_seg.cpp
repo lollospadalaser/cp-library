@@ -66,7 +66,7 @@ int main() {
         Sum *pt = nullptr;
         (void)pt;
         double ts = ms_best3([&] {
-            SegTree<Sum> t(v.size());
+            segtree<Sum> t(v.size());
             for (int i = 0; i < n; i++) t.set(i, {v[i]});
             long long acc = 0;
             for (int i = 0; i < Q; i++) {
@@ -77,7 +77,7 @@ int main() {
             SINK = acc;
         });
         double tm = ms_best3([&] {
-            SegTree<Min> t(v.size());
+            segtree<Min> t(v.size());
             for (int i = 0; i < n; i++) t.set(i, {v[i]});
             long long acc = 0;
             for (int i = 0; i < Q; i++) {
@@ -90,7 +90,7 @@ int main() {
         printf("  %10d %12.1f %12.1f   %10.1f\n", n, ts, tm, ts * 1e6 / Q);
         if (n == 200000) {                       // split the mixed workload into its two halves
             double tq = ms_best3([&] {
-                SegTree<Sum> t(v.size());
+                segtree<Sum> t(v.size());
                 for (int i = 0; i < n; i++) t.set(i, {v[i]});
                 long long acc = 0;
                 for (int i = 0; i < Q; i++) {
@@ -100,7 +100,7 @@ int main() {
                 SINK = acc;
             });
             double tu = ms_best3([&] {
-                SegTree<Sum> t(v.size());
+                segtree<Sum> t(v.size());
                 for (int i = 0; i < n; i++) t.set(i, {v[i]});
                 for (int i = 0; i < Q; i++) t.set(opA[i], {v[opA[i]] + i});
                 SINK = t.all_prod().s;
@@ -120,7 +120,7 @@ int main() {
         double t = ms_best3([&] {
             vector<LSum> init(n);
             for (int i = 0; i < n; i++) init[i] = {v[i], 1};
-            LazySegTree<LSum, Add> t(init);
+            lazyseg<LSum, Add> t(init);
             long long acc = 0;
             for (int i = 0; i < Q; i++) {
                 int l = min(opA[i], opB[i]), r = max(opA[i], opB[i]) + 1;

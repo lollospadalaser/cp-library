@@ -41,7 +41,7 @@ static std::mt19937_64 RNG(20261019ULL);
 static Z rv() { return Z(RNG() % 1000000007ULL); }
 
 template <int N> static double fixed_ns(long long it) {
-    Mat<N> x, y;
+    mat<N> x, y;
     for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) x[i][j] = rv(), y[i][j] = rv();
     double best = 1e30;
     for (int r = 0; r < 5; r++) {
@@ -71,7 +71,7 @@ static double vec_ns(long long it, int n, bool reuse) {
 
 int main() {
     std::printf("element mint<1e9+7>, best of 5 rounds, ns per matrix multiply\n");
-    std::printf("  %-6s %14s %16s %16s\n", "N", "Mat<N> (lib)", "vector+alloc", "vector reused");
+    std::printf("  %-6s %14s %16s %16s\n", "N", "mat<N> (lib)", "vector+alloc", "vector reused");
     const int ns[] = {2, 3, 4, 8, 16};
     for (int n : ns) {
         long long it = n <= 4 ? 3000000 : (n <= 8 ? 600000 : 80000);
@@ -90,25 +90,25 @@ int main() {
     for (int n : {2, 3, 4}) {
         double us = 0;
         if (n == 2) {
-            Mat<2> x; for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) x[i][j] = rv();
+            mat<2> x; for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) x[i][j] = rv();
             auto t0 = Clock::now();
             for (int i = 0; i < 200000; i++) SINK = x.pow(1000000000000000000LL)[0][1].val();
             auto t1 = Clock::now();
             us = (double)std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count() / 200000.0 / 1000.0;
         } else if (n == 3) {
-            Mat<3> x; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) x[i][j] = rv();
+            mat<3> x; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) x[i][j] = rv();
             auto t0 = Clock::now();
             for (int i = 0; i < 100000; i++) SINK = x.pow(1000000000000000000LL)[0][1].val();
             auto t1 = Clock::now();
             us = (double)std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count() / 100000.0 / 1000.0;
         } else {
-            Mat<4> x; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) x[i][j] = rv();
+            mat<4> x; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) x[i][j] = rv();
             auto t0 = Clock::now();
             for (int i = 0; i < 50000; i++) SINK = x.pow(1000000000000000000LL)[0][1].val();
             auto t1 = Clock::now();
             us = (double)std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count() / 50000.0 / 1000.0;
         }
-        std::printf("  Mat<%d>::pow(1e18)  %8.2f us\n", n, us);
+        std::printf("  mat<%d>::pow(1e18)  %8.2f us\n", n, us);
     }
 
     std::printf("\nchecksum %lld\n", (long long)SINK);

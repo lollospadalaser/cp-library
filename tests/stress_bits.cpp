@@ -27,7 +27,7 @@ template <std::size_t M> static int ref_first(const std::bitset<M> &b) {
     return (int)M;
 }
 
-template <int N> static void ref_sub(const Bits<N> &x, const Bits<N> &y, Bits<N> &out) {
+template <int N> static void ref_sub(const bits<N> &x, const bits<N> &y, bits<N> &out) {
     std::vector<int> bx(N), by(N);
     for (int i = 0; i < N; i++) bx[i] = x[i], by[i] = y[i];
     int borrow = 0;
@@ -40,7 +40,7 @@ template <int N> static void ref_sub(const Bits<N> &x, const Bits<N> &y, Bits<N>
     }
 }
 
-template <int N> static void ref_add(const Bits<N> &x, const Bits<N> &y, Bits<N> &out) {
+template <int N> static void ref_add(const bits<N> &x, const bits<N> &y, bits<N> &out) {
     std::vector<int> bx(N), by(N);
     for (int i = 0; i < N; i++) bx[i] = x[i], by[i] = y[i];
     int carry = 0;
@@ -54,7 +54,7 @@ template <int N> static void ref_add(const Bits<N> &x, const Bits<N> &y, Bits<N>
 
 template <int N> static void block(const char *name, int ops) {
     using B = std::bitset<N>;
-    Bits<N> a, b;
+    bits<N> a, b;
     B ra, rb;
     for (int i = 0; i < N; i++) {
         if (RNG() & 1) a.set(i), ra.set(i);
@@ -79,8 +79,8 @@ template <int N> static void block(const char *name, int ops) {
             case 4: a = a << s, ra <<= s; break;
             case 5: a = a >> s, ra >>= s; break;
             case 6: {
-                Bits<N> d = a - b;
-                Bits<N> want;
+                bits<N> d = a - b;
+                bits<N> want;
                 ref_sub(a, b, want);
                 check(d == want, "operator- vs bit-serial reference");
                 a = d;
@@ -88,8 +88,8 @@ template <int N> static void block(const char *name, int ops) {
                 break;
             }
             case 7: {
-                Bits<N> d = a + b;
-                Bits<N> want;
+                bits<N> d = a + b;
+                bits<N> want;
                 ref_add(a, b, want);
                 check(d == want, "operator+ vs bit-serial reference");
                 a = d;
@@ -120,7 +120,7 @@ template <int N> static void block(const char *name, int ops) {
         check(nx == want, "find_next");
     }
 
-    Bits<N> t = a;
+    bits<N> t = a;
     t.flip();
     check(t.count() == N - a.count(), "flip() complements");
     t = a;
@@ -139,9 +139,9 @@ template <int N> static void block(const char *name, int ops) {
         t.trim(N);
         check(t == a, "trim(N) is a no-op");
     }
-    check((~Bits<N>()).count() == N, "~0 has N bits");
-    check((Bits<N>(1ull) << (N - 1)).count() == 1, "<< to the top bit");
-    check((Bits<N>(1ull) << N).none(), "<< past N is empty");
+    check((~bits<N>()).count() == N, "~0 has N bits");
+    check((bits<N>(1ull) << (N - 1)).count() == 1, "<< to the top bit");
+    check((bits<N>(1ull) << N).none(), "<< past N is empty");
     std::printf("  %s: OK (%d iters)\n", name, ops);
 }
 
@@ -158,11 +158,11 @@ static int lcs_plain(const std::string &a, const std::string &b) {
 }
 
 template <int MAXN> static int lcs_bits(const std::string &A, const std::string &B) {
-    Bits<MAXN> match[26], S;
+    bits<MAXN> match[26], S;
     for (int j = 0; j < (int)B.size(); j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
-        Bits<MAXN> X = match[c - 'a'] | S;
-        Bits<MAXN> Y = S << 1;
+        bits<MAXN> X = match[c - 'a'] | S;
+        bits<MAXN> Y = S << 1;
         Y.set(0);
         S = X & ~(X - Y);
     }
@@ -172,13 +172,13 @@ template <int MAXN> static int lcs_bits(const std::string &A, const std::string 
 // Same answer from the addition form: U = V & mask, V = (V + U) | (V - U), answer m - count(V).
 // V + U carries out of bit m-1, so the vector has to be cut back to m bits after every step.
 template <int MAXN> static int lcs_add(const std::string &A, const std::string &B) {
-    Bits<MAXN> match[26], V;
+    bits<MAXN> match[26], V;
     int m = (int)B.size();
     V.set();
     V.trim(m);
     for (int j = 0; j < m; j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
-        Bits<MAXN> U = V & match[c - 'a'];
+        bits<MAXN> U = V & match[c - 'a'];
         V = (V + U) | (V - U);
         V.trim(m);
     }
@@ -187,16 +187,16 @@ template <int MAXN> static int lcs_add(const std::string &A, const std::string &
 
 // The same four operations fused into one pass over the words — 2.2x the operator version.
 template <int MAXN> static int lcs_fused(const std::string &A, const std::string &B) {
-    constexpr int W = Bits<MAXN>::W;
+    constexpr int W = bits<MAXN>::W;
     using ull = unsigned long long;
-    Bits<MAXN> match[26], V;
+    bits<MAXN> match[26], V;
     int m = (int)B.size();
     for (int j = 0; j < m; j++) match[B[j] - 'a'].set(j);
     V.set();
     V.trim(m);
     for (char c : A) {
-        const Bits<MAXN> &M = match[c - 'a'];
-        Bits<MAXN> R;
+        const bits<MAXN> &M = match[c - 'a'];
+        bits<MAXN> R;
         ull borrow = 0, carry = 0;
         for (int i = 0; i < W; i++) {
             ull v = V.w[i], u = v & M.w[i];
@@ -206,7 +206,7 @@ template <int MAXN> static int lcs_fused(const std::string &A, const std::string
             borrow = (ull)(d > v) | (ull)(q > d);
             R.w[i] = p | q;
         }
-        R.w[W - 1] &= Bits<MAXN>::LAST;
+        R.w[W - 1] &= bits<MAXN>::LAST;
         R.trim(m);
         V = R;
     }
@@ -218,17 +218,17 @@ int main(int argc, char **argv) {
     if (scale < 1) scale = 1;
     int ops = 200 * scale;
 
-    block<1>("Bits<1>", ops);
-    block<2>("Bits<2>", ops);
-    block<63>("Bits<63>", ops);
-    block<64>("Bits<64>", ops);
-    block<65>("Bits<65>", ops);
-    block<127>("Bits<127>", ops);
-    block<128>("Bits<128>", ops);
-    block<130>("Bits<130>", ops);
-    block<1000>("Bits<1000>", ops / 2);
-    block<1024>("Bits<1024>", ops / 2);
-    block<4096>("Bits<4096>", ops / 8);
+    block<1>("bits<1>", ops);
+    block<2>("bits<2>", ops);
+    block<63>("bits<63>", ops);
+    block<64>("bits<64>", ops);
+    block<65>("bits<65>", ops);
+    block<127>("bits<127>", ops);
+    block<128>("bits<128>", ops);
+    block<130>("bits<130>", ops);
+    block<1000>("bits<1000>", ops / 2);
+    block<1024>("bits<1024>", ops / 2);
+    block<4096>("bits<4096>", ops / 8);
 
     G_what = "LCS";
     for (int t = 0; t < 300 * scale; t++) {
@@ -243,9 +243,9 @@ int main(int argc, char **argv) {
         check(lcs_add<201>(a, b) == want, "addition-form LCS vs DP");
         check(lcs_fused<201>(a, b) == want, "fused LCS vs DP");
         if (t % 3 == 0) {
-            check(lcs_bits<1001>(a, b) == want, "bitset LCS vs DP (Bits<1001>)");
-            check(lcs_add<1001>(a, b) == want, "addition-form LCS vs DP (Bits<1001>)");
-            check(lcs_fused<1001>(a, b) == want, "fused LCS vs DP (Bits<1001>)");
+            check(lcs_bits<1001>(a, b) == want, "bitset LCS vs DP (bits<1001>)");
+            check(lcs_add<1001>(a, b) == want, "addition-form LCS vs DP (bits<1001>)");
+            check(lcs_fused<1001>(a, b) == want, "fused LCS vs DP (bits<1001>)");
         }
     }
     std::printf("  LCS bitset vs plain DP: OK\n");

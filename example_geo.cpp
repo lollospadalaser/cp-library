@@ -19,11 +19,11 @@ int main() {
     int T;
     if (scanf("%d", &T) != 1) return 1;
     while (T--) {
-        Pt p, q, r, s;
+        pt p, q, r, s;
         scanf("%lld %lld %lld %lld %lld %lld %lld %lld",
               &p.x, &p.y, &q.x, &q.y, &r.x, &r.y, &s.x, &s.y);
-        Line l1 = perp_bisector(p, q), l2 = perp_bisector(r, s);
-        QPt o;
+        line l1 = perp_bisector(p, q), l2 = perp_bisector(r, s);
+        qpt o;
         bool ok = line_inter(l1, l2, o) || same_line(l1, l2);
         puts(ok ? "Yes" : "No");
     }

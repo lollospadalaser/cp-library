@@ -28,11 +28,11 @@ static int lcs_plain(const std::string &a, const std::string &b) {
 int main() {
     string a, b;
     if (!(cin >> a >> b)) return 1;
-    Bits<100001> match[26], S;
+    bits<100001> match[26], S;
     for (int j = 0; j < (int)b.size(); j++) match[b[j] - 'a'].set(j);
     for (char c : a) {
-        Bits<100001> X = match[c - 'a'] | S;
-        Bits<100001> Y = S << 1;
+        bits<100001> X = match[c - 'a'] | S;
+        bits<100001> Y = S << 1;
         Y.set(0);
         S = X & ~(X - Y);
     }

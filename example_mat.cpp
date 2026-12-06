@@ -12,7 +12,7 @@
 int main() {
     long long n;
     if (scanf("%lld", &n) != 1) return 1;
-    Mat<2> A;
+    mat<2> A;
     A[0][0] = 1, A[0][1] = 1, A[1][0] = 1;
     printf("%d\n", A.pow(n - 1)[0][0].val());
 

@@ -23,7 +23,7 @@ static ll bruteMinCut(int n, const vector<array<ll, 3>> &arcs, int s, int t) {
     return best;
 }
 
-// ---------- oracle 2: Edmonds-Karp (BFS augmenting paths, different algorithm from Dinic)
+// ---------- oracle 2: Edmonds-Karp (BFS augmenting paths, different algorithm from dinic)
 struct EK {
     struct E { int to; ll c; };
     vector<E> es; vector<vector<int>> g;
@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
         if (s == t) t = (t + 1) % n;
         vector<array<ll, 3>> arcs;                       // exactly the arcs that enter the graph
         vector<pair<ll, ll>> caps;                       // (cap, rcap) per added edge, in id/2 order
-        Dinic d(n);
+        dinic d(n);
         for (int k = 0; k < m; k++) {
             int u = rng() % n, v = rng() % n;
             ll c = rng() % 5, rc = (rng() % 4 == 0) ? (ll)(rng() % 5) : 0;
@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
         if (it % 50 == 0) { printf("  medium %d cases, bad=%lld\n", it, (long long)bad); fflush(stdout); }
         int n = 2 + rng() % 59, m = rng() % 200 + 1, s = 0, t = n - 1;
         int shape = it % 4;
-        Dinic d(n); EK ek(n);
+        dinic d(n); EK ek(n);
         auto put = [&](int u, int v, ll c) { d.addEdge(u, v, c); ek.add(u, v, c); };
         for (int k = 0; k < m; k++) {
             int u, v;
@@ -150,12 +150,12 @@ int main(int argc, char **argv) {
     }
 
     // ---------- contract edges the fuzz loops cannot reach
-    { Dinic d(3);                                   // inCut before any calc: all false, no crash
+    { dinic d(3);                                   // inCut before any calc: all false, no crash
       d.addEdge(0, 1, 4);
       checks += 3;
       if (d.inCut(0) || d.inCut(1) || d.inCut(2)) { if (++bad < 6) printf("INCUT BEFORE CALC not false\n"); } }
     for (int lim : {0, 5, -1}) {                    // s == t is 0, never the limit
-        Dinic d(4); d.addEdge(0, 1, 7);
+        dinic d(4); d.addEdge(0, 1, 7);
         checks++;
         ll got = lim < 0 ? d.calc(2, 2) : d.calc(2, 2, lim);
         if (got != 0 && ++bad < 6) printf("s==t returned %lld (lim=%d)\n", got, lim);
@@ -165,7 +165,7 @@ int main(int argc, char **argv) {
     // augmenting path instead of the whole blocking flow, this matching goes from ~0.2 s to minutes.
     {
         int L = 20000, R = 20000, M = 40000;
-        Dinic d(L + R + 2); int s = L + R, t = s + 1;
+        dinic d(L + R + 2); int s = L + R, t = s + 1;
         for (int i = 0; i < L; i++) d.addEdge(s, i, 1);
         for (int j = 0; j < R; j++) d.addEdge(L + j, t, 1);
         for (int k = 0; k < M; k++) d.addEdge(ll(rng() % L), ll(L) + ll(rng() % R), 1);

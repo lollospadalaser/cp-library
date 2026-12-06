@@ -48,7 +48,7 @@ int main() {
         auto run_plain = [&]() {
             std::vector<MaxInfo> a(N);
             for (int i = 0; i < N; ++i) a[i] = MaxInfo{v[i]};
-            SegTree<MaxInfo> t(a);
+            segtree<MaxInfo> t(a);
             long long sink = 0;
             for (int i = 0; i < Q; ++i) {
                 if (type[i] == 0) t.set(L[i], {t.get(L[i]).m + C[i]});
@@ -59,7 +59,7 @@ int main() {
         auto run_lazy = [&]() {
             std::vector<MaxInfoL> a(N);
             for (int i = 0; i < N; ++i) a[i] = MaxInfoL{v[i]};
-            LazySegTree<MaxInfoL, AddTag> t(a);
+            lazyseg<MaxInfoL, AddTag> t(a);
             long long sink = 0;
             for (int i = 0; i < Q; ++i) {
                 if (type[i] == 0) t.apply(L[i], {C[i]});

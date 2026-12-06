@@ -1,5 +1,5 @@
 #pragma once
-// Dinic max flow — one flat edge array, recursive blocking-flow dfs. O(V^2 E); O(E sqrt V) on
+// dinic max flow — one flat edge array, recursive blocking-flow dfs. O(V^2 E); O(E sqrt V) on
 // unit networks (bipartite matching included, no Hopcroft-Karp needed).
 //   calc(s, t)              max flow. Ends on a FAILED bfs, so the level array IS the min cut.
 //   calc(s, t, lim)         stops once the flow reaches lim (returns min(maxflow, lim)).
@@ -26,12 +26,12 @@
 #include <vector>
 #include "macros.hpp"
 
-struct Dinic {
+struct dinic {
 	using F = long long;
 	struct E { int to; F c, oc; };      // c = residual capacity, oc = original capacity
 	int n; vector<E> es; vvi g; vi lvl, ptr;
 
-	Dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n){}
+	dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n){}
 	int addEdge(int u, int v, F c, F rc = 0){          // rc > 0: undirected edge / Gomory-Hu
 		int i = es.size();
 		g[u].pb(i), es.pb({v, c, c});

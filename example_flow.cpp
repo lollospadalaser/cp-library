@@ -14,7 +14,7 @@ int main() {
     int n, m, s, t;
     if (scanf("%d %d %d %d", &n, &m, &s, &t) != 4) return 1;
 
-    Dinic d(n);                                   // F = long long: never overflow a flow sum
+    dinic d(n);                                   // F = long long: never overflow a flow sum
     vector<int> id(m);
     for (int i = 0; i < m; i++) {
         int u, v; long long c;

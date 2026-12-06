@@ -69,9 +69,9 @@ struct SetInfo {
 };
 
 // ---------- usage ----------
-// std::vector<SumInfo> a(n); ...; SegTree<SumInfo> seg(a);
+// std::vector<SumInfo> a(n); ...; segtree<SumInfo> seg(a);
 // seg.prod(l, r).s;  seg.set(p, {v});  seg.max_right(l, [&](SumInfo x) { return x.s < X; });
-// LazySegTree<SumInfo, AddTag> st(a);  st.apply(l, r, {c});  st.prod(l, r).s;
+// lazyseg<SumInfo, AddTag> st(a);  st.apply(l, r, {c});  st.prod(l, r).s;
 
 #ifdef SNIPPETS_SELFTEST
 #include <cassert>
@@ -79,36 +79,36 @@ struct SetInfo {
 int main() {
     // 1) add / sum
     std::vector<SumInfo> a = {{1}, {2}, {3}, {4}, {5}};
-    LazySegTree<SumInfo, AddTag> t1(a);
+    lazyseg<SumInfo, AddTag> t1(a);
     t1.apply(1, 4, {10});                                        // 1 12 13 14 5
     assert(t1.prod(0, 5).s == 45 && t1.prod(2, 3).s == 13);
     assert(t1.max_right(0, [](SumInfo x) { return x.s < 20; }) == 2);
     // 2) add / min
     std::vector<MinInfo> b = {{5}, {4}, {3}, {2}, {1}};
-    LazySegTree<MinInfo, AddTag> t2(b);
+    lazyseg<MinInfo, AddTag> t2(b);
     t2.apply(0, 3, {10});                                        // 15 14 13 2 1
     assert(t2.prod(0, 5).m == 1 && t2.prod(0, 3).m == 13);
     // 3) add / max
     std::vector<MaxInfo> c = {{5}, {4}, {3}, {2}, {1}};
-    LazySegTree<MaxInfo, AddTag> t3(c);
+    lazyseg<MaxInfo, AddTag> t3(c);
     t3.apply(2, 5, {-10});                                       // 5 4 -7 -8 -9
     assert(t3.prod(0, 5).m == 5 && t3.prod(3, 5).m == -8);
     // 4) affine / sum
     std::vector<AffInfo> d = {{2}, {3}, {4}};
-    LazySegTree<AffInfo, AffTag> t4(d);
+    lazyseg<AffInfo, AffTag> t4(d);
     t4.apply(0, 3, {2, 1});                                      // 5 7 9
     t4.apply(1, 2, {0, 100});                                    // 5 100 9
     assert(t4.prod(0, 3).s == 114);
     // 5) set + add / sum
     std::vector<SetInfo> e = {{1}, {2}, {3}};
-    LazySegTree<SetInfo, SetTag> t5(e);
+    lazyseg<SetInfo, SetTag> t5(e);
     t5.apply(0, 3, {false, 0, 10});                              // 11 12 13
     t5.apply(1, 2, {true, 7, 0});                                // 11 7 13
     assert(t5.prod(0, 3).s == 31);
     t5.apply(0, 2, {false, 0, 1});                               // 12 8 13
     assert(t5.prod(0, 3).s == 33);
     // plain tree sanity
-    SegTree<SumInfo> p(a);
+    segtree<SumInfo> p(a);
     assert(p.prod(1, 4).s == 9 && p.get(3).s == 4);
     std::printf("snippets selftest: ALL OK\n");
     return 0;

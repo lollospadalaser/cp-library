@@ -61,7 +61,7 @@ struct Sum {
 
 static void test_add_sum(int iters) {
     G_block = "lazy add+sum + searches";
-    using Tree = LazySegTree<Sum, AddTag>;
+    using Tree = lazyseg<Sum, AddTag>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -130,7 +130,7 @@ struct Min2 {
 
 static void test_add_min(int iters) {
     G_block = "lazy add+min";
-    using Tree = LazySegTree<Min2, AddTag2>;
+    using Tree = lazyseg<Min2, AddTag2>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -191,7 +191,7 @@ struct Aff {
 
 static void test_affine(int iters) {
     G_block = "lazy affine+sum (non-commutative compose)";
-    using Tree = LazySegTree<Aff, AffTag>;
+    using Tree = lazyseg<Aff, AffTag>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -253,7 +253,7 @@ struct SA {
 
 static void test_set_add(int iters) {
     G_block = "lazy set+add (non-commutative compose)";
-    using Tree = LazySegTree<SA, SATag>;
+    using Tree = lazyseg<SA, SATag>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -315,7 +315,7 @@ static std::string rnd_str(int maxlen) {
 
 static void test_str_lazy(int iters) {
     G_block = "lazy strings (order in prod + searches)";
-    using Tree = LazySegTree<Str, UnitTag>;
+    using Tree = lazyseg<Str, UnitTag>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 12);

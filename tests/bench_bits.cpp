@@ -38,11 +38,11 @@ static int lcs_plain(const std::string &a, const std::string &b) {
 }
 
 template <int N> static int lcs_bits(const std::string &A, const std::string &B) {
-    Bits<N> match[26], S;
+    bits<N> match[26], S;
     for (int j = 0; j < (int)B.size(); j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
-        Bits<N> X = match[c - 'a'] | S;
-        Bits<N> Y = S << 1;
+        bits<N> X = match[c - 'a'] | S;
+        bits<N> Y = S << 1;
         Y.set(0);
         S = X & ~(X - Y);
     }
@@ -71,13 +71,13 @@ template <std::size_t N> static int lcs_stdbits(const std::string &A, const std:
 
 // Addition form, operator API: needs the vector cut back to m bits after every step.
 template <int N> static int lcs_add(const std::string &A, const std::string &B) {
-    Bits<N> match[26], V;
+    bits<N> match[26], V;
     int m = (int)B.size();
     V.set();
     V.trim(m);
     for (int j = 0; j < m; j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
-        Bits<N> U = V & match[c - 'a'];
+        bits<N> U = V & match[c - 'a'];
         V = (V + U) | (V - U);
         V.trim(m);
     }
@@ -86,16 +86,16 @@ template <int N> static int lcs_add(const std::string &A, const std::string &B) 
 
 // Same four operations fused into a single pass over the words.
 template <int N> static int lcs_fused(const std::string &A, const std::string &B) {
-    constexpr int W = Bits<N>::W;
+    constexpr int W = bits<N>::W;
     using ull = unsigned long long;
-    Bits<N> match[26], V;
+    bits<N> match[26], V;
     int m = (int)B.size();
     for (int j = 0; j < m; j++) match[B[j] - 'a'].set(j);
     V.set();
     V.trim(m);
     for (char c : A) {
-        const Bits<N> &M = match[c - 'a'];
-        Bits<N> R;
+        const bits<N> &M = match[c - 'a'];
+        bits<N> R;
         ull borrow = 0, carry = 0;
         for (int i = 0; i < W; i++) {
             ull v = V.w[i], u = v & M.w[i];
@@ -105,7 +105,7 @@ template <int N> static int lcs_fused(const std::string &A, const std::string &B
             borrow = (ull)(d > v) | (ull)(q > d);
             R.w[i] = p | q;
         }
-        R.w[W - 1] &= Bits<N>::LAST;
+        R.w[W - 1] &= bits<N>::LAST;
         R.trim(m);
         V = R;
     }
@@ -153,11 +153,11 @@ int main() {
         std::printf("    std::bitset<100001>       %8.1f ms  (%5.0f ns/char)  %.0fx the fused loop\n", ts, ts * 1e6 / sz, ts / tf);
     }
 
-    std::printf("\nper-operation cost of Bits<N> (operands vary per iteration so nothing is hoisted)\n");
+    std::printf("\nper-operation cost of bits<N> (operands vary per iteration so nothing is hoisted)\n");
     for (int nbits : {100000, 1000000}) {
         if (nbits == 100000) {
             const int R = 2000;
-            static Bits<100000> A[8], B[8];
+            static bits<100000> A[8], B[8];
             for (int k = 0; k < 8; k++)
                 for (int i = 0; i < 100000; i++) {
                     if (RNG() % 3 == 0) A[k].set(i);
@@ -174,7 +174,7 @@ int main() {
                         per([&](int r) { SINK = A[r & 7].count(); }));
         } else {
             const int R = 200;
-            static Bits<1000000> A[4], B[4];
+            static bits<1000000> A[4], B[4];
             for (int k = 0; k < 4; k++)
                 for (int i = 0; i < 1000000; i++) {
                     if (RNG() % 3 == 0) A[k].set(i);

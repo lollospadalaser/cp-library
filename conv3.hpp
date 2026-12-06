@@ -15,12 +15,12 @@
 #include "conv.hpp"
 #endif
 
-struct Garner{                                // rebuild one exact coefficient from three residues
+struct garner{                                // rebuild one exact coefficient from three residues
 	static const u32 P1 = 998244353, P2 = 167772161, P3 = 469762049;   // 2^23, 2^25, 2^26
 	u32 i12, i012;                            // P1^-1 mod P2, (P1*P2)^-1 mod P3
 
-	Garner(){
-		i12 = pw(Garner::P1 % P2, P2 - 2, P2);
+	garner(){
+		i12 = pw(garner::P1 % P2, P2 - 2, P2);
 		i012 = pw(u32(u64(P1 % P3) * (P2 % P3) % P3), P3 - 2, P3);
 	}
 	__int128 operator()(u32 r1, u32 r2, u32 r3) const{
@@ -41,10 +41,10 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 	r1.assign(sz(v), 0), r2.assign(sz(v), 0), r3.assign(sz(v), 0);
 	rep(i, sz(v)){
 		long long x = v[i];
-		long long a = x % (long long)Garner::P1, b = x % (long long)Garner::P2, c = x % (long long)Garner::P3;
-		r1[i] = u32(a < 0 ? a + Garner::P1 : a);
-		r2[i] = u32(b < 0 ? b + Garner::P2 : b);
-		r3[i] = u32(c < 0 ? c + Garner::P3 : c);
+		long long a = x % (long long)garner::P1, b = x % (long long)garner::P2, c = x % (long long)garner::P3;
+		r1[i] = u32(a < 0 ? a + garner::P1 : a);
+		r2[i] = u32(b < 0 ? b + garner::P2 : b);
+		r3[i] = u32(c < 0 ? c + garner::P3 : c);
 	}
 }
 }  // namespace conv_detail
@@ -64,13 +64,13 @@ inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long lon
 	vector<u32> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(x, a1, a2, a3);
 	conv_detail::residues(y, b1, b2, b3);
-	auto c1 = conv_raw<Garner::P1>(a1, b1);
-	auto c2 = conv_raw<Garner::P2>(a2, b2);
-	auto c3 = conv_raw<Garner::P3>(a3, b3);
-	Garner gar;
+	auto c1 = conv_raw<garner::P1>(a1, b1);
+	auto c2 = conv_raw<garner::P2>(a2, b2);
+	auto c3 = conv_raw<garner::P3>(a3, b3);
+	garner gar;
 	vector<int> out(sz(c1));
 	rep(i, sz(c1)){
-		__int128 v = Garner::centered(gar(c1[i], c2[i], c3[i]));
+		__int128 v = garner::centered(gar(c1[i], c2[i], c3[i]));
 		long long r = (long long)(v % mod);
 		out[i] = int(r < 0 ? r + mod : r);
 	}
@@ -83,13 +83,13 @@ inline vector<long long> conv_ll(const vector<long long> &a, const vector<long l
 	vector<u32> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(a, a1, a2, a3);
 	conv_detail::residues(b, b1, b2, b3);
-	auto c1 = conv_raw<Garner::P1>(a1, b1);
-	auto c2 = conv_raw<Garner::P2>(a2, b2);
-	auto c3 = conv_raw<Garner::P3>(a3, b3);
-	Garner gar;
+	auto c1 = conv_raw<garner::P1>(a1, b1);
+	auto c2 = conv_raw<garner::P2>(a2, b2);
+	auto c3 = conv_raw<garner::P3>(a3, b3);
+	garner gar;
 	vector<long long> out(sz(c1));
 	rep(i, sz(c1)){
-		__int128 v = Garner::centered(gar(c1[i], c2[i], c3[i]));
+		__int128 v = garner::centered(gar(c1[i], c2[i], c3[i]));
 		if(v < (__int128)(-9223372036854775807LL - 1) || v > (__int128)9223372036854775807LL)
 			abort();                                     // conv_ll: coefficient does not fit in long long
 		out[i] = (long long)v;

@@ -5,12 +5,12 @@
 #include "macros.hpp"
 #include <algorithm>
 
-struct Euler{
+struct euler{
 	int n; bool dir;
 	vector<vpi> g;
 	vi ptr, D;
 	vc used;
-	Euler(int n, bool dir = false) : n(n), dir(dir), g(n), ptr(n), D(n){}
+	euler(int n, bool dir = false) : n(n), dir(dir), g(n), ptr(n), D(n){}
 	int addEdge(int u, int v){
 		int id = sz(used);
 		used.pb(0), g[u].pb({v, id});

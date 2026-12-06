@@ -14,7 +14,7 @@ int main() {
     int n, m, dir;
     if (scanf("%d %d %d", &n, &m, &dir) != 3) return 1;
 
-    Euler E(n, dir);
+    euler E(n, dir);
     vpi es;
     vi bal(n);                               // out - in (directed) / degree (undirected)
     rep(i, m) {

@@ -1,5 +1,5 @@
 #pragma once
-// SegTree<Info> — one flat 2*size array, no recursion, no 4n storage. Half as much memory as the
+// segtree<Info> — one flat 2*size array, no recursion, no 4n storage. Half as much memory as the
 // classic recursive tree and 2-4x faster (point updates 4x, queries 2x: measured, see README.md).
 // Define:  struct Info { ...; static Info e(); Info operator+(const Info& o) const; };
 //   e() = summary of an empty range (sum: 0, min: +INF);  + merges two adjacent ranges.
@@ -11,15 +11,15 @@
 using namespace std;
 
 template <class Info>
-struct SegTree {
+struct segtree {
     int n, size; vector<Info> t;   // n = logical size; size = 2^ceil(log2 n); leaves at [size, size+n)
     // t has 2*size entries: t[0] unused, t[1] = root, t[size + i] = a[i], padding leaves = e().
 
-    SegTree(int n) : n(n) {                                          // optional
+    segtree(int n) : n(n) {                                          // optional
         size = 1; while (size < n) size <<= 1;
         t.assign(2 * size, Info::e());
     }
-    SegTree(const vector<Info>& a) : SegTree(a.size()) {
+    segtree(const vector<Info>& a) : segtree(a.size()) {
         for (int i = 0; i < n; i++) t[size + i] = a[i];
         for (int i = size - 1; i >= 1; i--) t[i] = t[i << 1] + t[i << 1 | 1];
     }

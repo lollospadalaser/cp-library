@@ -50,7 +50,7 @@ static int pick(const G &g) {                   // a legal start: an end if the 
 }
 
 static void run(const char *name, const G &g, bool withKACTL = true) {
-    Euler E(g.n, false);
+    euler E(g.n, false);
     for (auto &e : g.es) E.addEdge(e.first, e.second);
     double t0 = now();
     vi t = E.tour(pick(g));

@@ -54,7 +54,7 @@ struct SSum {
 
 static void test_sum(int iters) {
     G_block = "plain sum + searches";
-    using Tree = SegTree<SSum>;
+    using Tree = segtree<SSum>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -108,7 +108,7 @@ struct SMin {
 
 static void test_min(int iters) {
     G_block = "plain min";
-    using Tree = SegTree<SMin>;
+    using Tree = segtree<SMin>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -151,7 +151,7 @@ struct SGcd {
 
 static void test_gcd(int iters) {
     G_block = "plain gcd + searches";
-    using Tree = SegTree<SGcd>;
+    using Tree = segtree<SGcd>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 25);
@@ -210,7 +210,7 @@ static std::string rnd_str(int maxlen) {
 
 static void test_str(int iters) {
     G_block = "plain strings (non-commutative) + searches";
-    using Tree = SegTree<SStr>;
+    using Tree = segtree<SStr>;
     for (int it = 0; it < iters; ++it) {
         G_it = it;
         int n = (int)rnd(1, 12);

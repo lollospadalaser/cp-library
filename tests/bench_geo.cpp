@@ -187,7 +187,7 @@ int main() {
 
     // ---- 2. point in polygon: 16 convex-ish vertices, 2e6 queries
     const int NQ = 2000000, NV = 16;
-    vector<Pt> poly;
+    vector<pt> poly;
     for (int i = 0; i < NV; i++) {
         double a = 2 * M_PI * i / NV;
         poly.push_back({(ll)(C * std::cos(a)), (ll)(C * std::sin(a))});
@@ -195,7 +195,7 @@ int main() {
     vector<R> rpoly;
     vector<BP> bpoly;
     for (auto &p : poly) rpoly.push_back({p.x, p.y}), bpoly.push_back({p.x, p.y});
-    vector<Pt> qs;
+    vector<pt> qs;
     for (int i = 0; i < NQ; i++) qs.push_back({rnd(-2 * C, 2 * C), rnd(-2 * C, 2 * C)});
     size_t in_mine = 0, agree_k2 = 0, agree_b2 = 0;
     double t_ip = best_ns(5, [&] {
@@ -224,7 +224,7 @@ int main() {
 
     // ---- 3. convex hull: 1e5 points, 10 runs
     const int NH = 100000;
-    vector<Pt> pts;
+    vector<pt> pts;
     for (int i = 0; i < NH; i++) pts.push_back({rnd(-C, C), rnd(-C, C)});
     vector<R> rpts;
     for (auto &p : pts) rpts.push_back({p.x, p.y});
@@ -236,7 +236,7 @@ int main() {
 
     // ---- 4. area2 of a 1e6-vertex polygon
     const int NA = 1000000;
-    vector<Pt> big;
+    vector<pt> big;
     vector<R> rbig;
     for (int i = 0; i < NA; i++) {
         big.push_back({rnd(-C, C), rnd(-C, C)});
@@ -249,9 +249,9 @@ int main() {
 
     // ---- 5. polar sort: 1e5 points
     const int NP = 100000;
-    vector<Pt> pv;
+    vector<pt> pv;
     for (int i = 0; i < NP; i++) pv.push_back({rnd(-C, C), rnd(-C, C)});
-    vector<Pt> pv2 = pv;
+    vector<pt> pv2 = pv;
     double t_p = best_ns(20, [&] {
         pv2 = pv;
         polar_sort(pv2);
@@ -259,14 +259,14 @@ int main() {
     });
     double t_pa = best_ns(20, [&] {
         pv2 = pv;
-        sort(pv2.begin(), pv2.end(), [](const Pt &a, const Pt &b) {
+        sort(pv2.begin(), pv2.end(), [](const pt &a, const pt &b) {
             return atan2((double)a.y, (double)a.x) < atan2((double)b.y, (double)b.x);
         });
         return (size_t)pv2.size() + (size_t)pv2[0].x;
     });
     printf("polar_sort   x%dk  mine %7.3f ms | atan2 %7.3f ms\n", NP, t_p / 1e6, t_pa / 1e6);
 
-    // ---- 6. line intersection: 2e6 pairs, exact QPt vs long double Cramer
+    // ---- 6. line intersection: 2e6 pairs, exact qpt vs long double Cramer
     const int NL = 2000000;
     vector<array<ll, 4>> ln(NL), ln2(NL);
     for (int i = 0; i < NL; i++) {
@@ -278,9 +278,9 @@ int main() {
     double t_l = best_ns(5, [&] {
         size_t s = 0;
         for (int i = 0; i < NL; i++) {
-            Line a = line_of({ln[i][0], ln[i][1]}, {ln[i][2], ln[i][3]});
-            Line b = line_of({ln2[i][0], ln2[i][1]}, {ln2[i][2], ln2[i][3]});
-            QPt o;
+            line a = line_of({ln[i][0], ln[i][1]}, {ln[i][2], ln[i][3]});
+            line b = line_of({ln2[i][0], ln2[i][1]}, {ln2[i][2], ln2[i][3]});
+            qpt o;
             if (line_inter(a, b, o)) s += (size_t)(o.x & 1);
             else s += 1;
         }
@@ -299,7 +299,7 @@ int main() {
         }
         return s;
     });
-    printf("line_inter   x%dk  mine %6.1f ns/op (exact QPt) | long double %6.1f ns/op\n", NL / 1000, t_l / NL, t_ld / NL);
+    printf("line_inter   x%dk  mine %6.1f ns/op (exact qpt) | long double %6.1f ns/op\n", NL / 1000, t_l / NL, t_ld / NL);
 
     printf("\nchecksum %zu (keeps the compiler honest)\n", sink);
     return 0;
