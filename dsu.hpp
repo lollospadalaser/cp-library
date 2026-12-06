@@ -1,10 +1,11 @@
+#pragma once
+// dsu.hpp — disjoint set union, union by size + path compression.  dsu d(n); d.find(v); d.merge(a, b);
+#include "macros.hpp"
 #include <numeric>
-#include <vector>
-using namespace std;
 
 struct dsu{
-	vector<int> p, sz;
-	dsu(int n) : p(n), sz(n, 1){
+	vector<int> p, s;                    // s = component size; named s, not sz: macros.hpp defines sz()
+	dsu(int n) : p(n), s(n, 1){
 		iota(p.begin(), p.end(), 0);
 	}
 	int find(int v){
@@ -13,8 +14,8 @@ struct dsu{
 	void merge(int a, int b){
 		a = find(a), b = find(b);
 		if(a == b) return;
-		if(sz[a] < sz[b]) swap(a, b);
+		if(s[a] < s[b]) swap(a, b);
 		p[b] = a;
-		sz[a] += sz[b];
+		s[a] += s[b];
 	}
 };
