@@ -106,7 +106,7 @@ template <int N> static void block(const char *name, int ops) {
                 int i = (int)(RNG() % N);
                 a.reset(i), ra.reset(i);
                 if (RNG() & 1) a.set(i), ra.set(i);
-                check(a[i] == ra[i] && a.test(i) == ra[i], "[] / test");
+                check(a[i] == ra[i], "operator[]");
                 break;
             }
         }

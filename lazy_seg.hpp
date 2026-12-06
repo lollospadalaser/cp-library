@@ -18,14 +18,10 @@ struct LazySegTree {
 	int n; vector<Info> t; vector<Tag> z; int size, lg;   // t[1] = root, t[size + i] = element i, z[k] = tag of node k < size
 
 	LazySegTree(int n_) : n(n_) {                                                       // optional
-		assert(n >= 1);
 		size = 1, lg = 0; while (size < n) size <<= 1, lg++;
 		t.assign(2 * size, Info::e()); z.assign(size, Tag::id());
 	}
-	LazySegTree(const vector<Info>& a) : n(a.size()) {
-		assert(n >= 1);
-		size = 1, lg = 0; while (size < n) size <<= 1, lg++;
-		t.assign(2 * size, Info::e()); z.assign(size, Tag::id());
+	LazySegTree(const vector<Info>& a) : LazySegTree(a.size()) {
 		for (int i = 0; i < n; i++) t[size + i] = a[i];
 		for (int k = size - 1; k >= 1; k--) update(k);
 	}
@@ -59,13 +55,11 @@ struct LazySegTree {
 		pull_range(l0, r0);
 	}
 	void apply(int p, const Tag& f) {                                                   // optional
-		assert(0 <= p && p < n);
 		if (unsigned(p) >= unsigned(n)) abort();
 		p += size, push_path(p), t[p] = Info::map(f, t[p], p - size, p - size + 1);
 		for (int i = 1; i <= lg; i++) update(p >> i);
 	}
 	void set(int p, const Info& x) {                                                    // optional
-		assert(0 <= p && p < n);
 		if (unsigned(p) >= unsigned(n)) abort();
 		p += size, push_path(p), t[p] = x;
 		for (int i = 1; i <= lg; i++) update(p >> i);
@@ -81,7 +75,7 @@ struct LazySegTree {
 		}
 		return a + b;
 	}
-	Info get(int p) { assert(0 <= p && p < n); if (unsigned(p) >= unsigned(n)) abort(); return prod(p, p + 1); }   // optional
+	Info get(int p) { if (unsigned(p) >= unsigned(n)) abort(); return prod(p, p + 1); }   // optional
 	Info all_prod() const { return t[1]; }                                               // optional
 
 	template <class F> int max_right(int l, F f) {                                       // optional

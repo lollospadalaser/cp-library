@@ -10,7 +10,7 @@ struct dsu{
 	int find(int v){
 		return p[v] == v ? v : p[v] = find(p[v]);
 	}
-	void unite(int a, int b){
+	void merge(int a, int b){
 		a = find(a), b = find(b);
 		if(a == b) return;
 		if(sz[a] < sz[b]) swap(a, b);

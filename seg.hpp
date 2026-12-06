@@ -16,25 +16,19 @@ struct SegTree {
     // t has 2*size entries: t[0] unused, t[1] = root, t[size + i] = a[i], padding leaves = e().
 
     SegTree(int n) : n(n) {                                          // optional
-        assert(n >= 1);
         size = 1; while (size < n) size <<= 1;
         t.assign(2 * size, Info::e());
     }
-    SegTree(const vector<Info>& a) : n(a.size()) {
-        assert(n >= 1);
-        size = 1; while (size < n) size <<= 1;
-        t.assign(2 * size, Info::e());
+    SegTree(const vector<Info>& a) : SegTree(a.size()) {
         for (int i = 0; i < n; i++) t[size + i] = a[i];
         for (int i = size - 1; i >= 1; i--) t[i] = t[i << 1] + t[i << 1 | 1];
     }
     void set(int p, const Info& x) {                                 // optional
-        assert(0 <= p && p < n);
         if (unsigned(p) >= unsigned(n)) abort();
         t[p += size] = x;
         for (p >>= 1; p; p >>= 1) t[p] = t[p << 1] + t[p << 1 | 1];
     }
     Info get(int p) const {                                          // optional
-        assert(0 <= p && p < n);
         if (unsigned(p) >= unsigned(n)) abort();
         return t[p + size];
     }
