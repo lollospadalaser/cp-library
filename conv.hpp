@@ -63,7 +63,6 @@ vector<u32> conv_raw(vector<u32> a, vector<u32> b){
 		return c;
 	}
 	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));      // next power of two >= n+m-1
-	if(z > (1 << __builtin_ctz(MOD - 1))) abort();          // this modulus cannot transform that size
 	a.resize(z), b.resize(z);
 	ntt<MOD>(a), ntt<MOD>(b);
 	rep(i, z) a[i] = u32(u64(a[i]) * b[i] % MOD);

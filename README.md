@@ -498,14 +498,15 @@ The NTT needs a primitive `2^k`-th root of unity, so `p - 1` must be divisible b
 For a hostile modulus, `conv3.hpp` runs the transform three times under 998244353, 167772161 and
 469762049 and rebuilds every coefficient with CRT. Three times the work, no assumptions.
 
-Two failure modes, both now loud instead of silent:
+Two regimes, and the library does not police either of them:
 - **Below the cutoff** (`min(|a|,|b|) <= 60`) every modulus is correct: the product is computed by the
   O(nm) pairwise loop, which needs no root of unity. So `conv` with 1e9+7 on short inputs is right — the
   transform never runs.
-- **Above it**, a modulus without enough 2-adic valuation cannot be transformed, so `conv_raw` checks
-  `z <= 2^ctz(MOD-1)` and **aborts** — `abort()`, not `assert`, so it fires in `-DNDEBUG` builds too.
-  Before this it wrapped silently: `conv_raw<1000000007>` on two 200-term arrays returned garbage.
-- `conv_ll` likewise aborts (instead of asserting) when a coefficient does not fit in `long long`.
+- **Above it**, a modulus without enough 2-adic valuation cannot be transformed. The size-vs-modulus
+  check that used to `abort()` there was removed at Lollo's request, together with `conv_ll`'s
+  coefficient-overflow check and `conv_arb`'s modulus-range check: "the point is to have short code not
+  good code, I will call it with the correct parameters". Ask the transform for a size your modulus
+  cannot carry (`conv_raw<1000000007>` on 200-term arrays) and it wraps.
 
 ### Members
 - `conv(a, b, mod)` — `vector<int>`, friendly prime. Inputs are reduced for you, negatives included.
@@ -725,8 +726,8 @@ Three invariants carry the whole header:
 so for `l = line_of(p,q)` it equals `orient(p,q,X)` for some lines and its negative for others: it is the
 half-plane test, never "left of the directed line" (that is `orient`). Using it as if it were `orient`
 clips the wrong side — it cost a wrong answer on CGL_4_C during verification. `line_of`/`perp_bisector`
-abort on `p == q` in every build: without the hard gate a `-DNDEBUG` build produced `{0,0,0}`, the whole
-plane, and every later predicate answered from it.
+no longer guard `p == q` (removed with the rest of the parameter checks); with two identical points they
+return `{0, 0, 0}`, which is the whole plane and will answer every later predicate from nonsense.
 
 ### Example: ABC467 D (`example_geo.cpp`)
 

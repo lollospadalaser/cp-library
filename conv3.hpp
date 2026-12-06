@@ -6,11 +6,10 @@
 //     min(|a|,|b|) up to ~10^7) and   |a| + |b| - 1 <= 2^23.
 //     Negative coefficients are handled: the CRT residue is mapped back into (-total/2, total/2].
 //   conv_ll(a, b): exact integer convolution, no modulus; every result coefficient must fit in a
-//     long long (aborts otherwise, in every build). Use it to multiply big integers given as digit arrays.
+//     long long. Use it to multiply big integers given as digit arrays.
 //   e.g.  auto c = conv_arb(a, b, 1000000007);      // a, b are vector<int>
 //         auto d = conv_ll(x, y);                   // x, y are vector<long long>
 // Three times the work of conv(): only pay for it when the modulus forces you to.
-#include <cstdlib>
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif
@@ -55,8 +54,6 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 // yourself) or you need a 64-bit NTT, which is a different implementation.
 inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long long mod64){
 	if(a.empty() || b.empty()) return {};
-	// survives -DNDEBUG on purpose: a wrong modulus gives wrong answers, not a crash
-	if(mod64 < 2 || mod64 > 2000000000) abort();   // and mod must be prime
 	const int mod = int(mod64);
 	if(mod == 998244353 || mod == 167772161 || mod == 469762049 || mod == 754974721 || mod == 1004535809)
 		return conv(a, b, mod);                 // friendly: one NTT, no CRT
@@ -90,8 +87,6 @@ inline vector<long long> conv_ll(const vector<long long> &a, const vector<long l
 	vector<long long> out(sz(c1));
 	rep(i, sz(c1)){
 		__int128 v = garner::centered(gar(c1[i], c2[i], c3[i]));
-		if(v < (__int128)(-9223372036854775807LL - 1) || v > (__int128)9223372036854775807LL)
-			abort();                                     // conv_ll: coefficient does not fit in long long
 		out[i] = (long long)v;
 	}
 	return out;

@@ -7,7 +7,6 @@
 //   Constructions that are irrational by nature (circle-line, angles, distances) belong to geo_extra.hpp.
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
 #include <algorithm>
-#include <cstdlib>
 #include <vector>
 #include "macros.hpp"
 using i128 = __int128_t;
@@ -87,13 +86,11 @@ line norm_line(ll a, ll b, ll c){
 	if(a < 0 || (a == 0 && (b < 0 || (b == 0 && c < 0)))) a = -a, b = -b, c = -c;
 	return {a, b, c};
 }
-line line_of(const pt &p, const pt &q){            // through p and q; p == q aborts (two builds)
-	if(p == q) abort();
+line line_of(const pt &p, const pt &q){            // through p and q
 	ll a = q.y - p.y, b = p.x - q.x;
 	return norm_line(a, b, -(a * p.x + b * p.y));
 }
-line perp_bisector(const pt &p, const pt &q){      // locus of X with |X-p| = |X-q|; p == q aborts
-	if(p == q) abort();
+line perp_bisector(const pt &p, const pt &q){      // locus of X with |X-p| = |X-q|
 	i128 c = (i128)p.x * p.x + (i128)p.y * p.y - (i128)q.x * q.x - (i128)q.y * q.y;
 	return norm_line(2 * (q.x - p.x), 2 * (q.y - p.y), (ll)c);
 }

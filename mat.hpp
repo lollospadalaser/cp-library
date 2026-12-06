@@ -6,7 +6,6 @@
 //         A = A * B;   A *= B;   A = mat<2>::id();   A = B.tran();
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
 #include "mint.hpp"
-#include <cstdlib>
 #include "macros.hpp"
 
 template <int N, class T = mint<>>
@@ -50,9 +49,8 @@ struct mat {
 		return c;
 	}
 	constexpr mat pow(long long e) const{
-		if(e < 0) abort();
 		mat r = id(), b = *this;
-		while(e){
+		while(e > 0){
 			if(e & 1) r *= b;
 			b *= b, e >>= 1;
 		}
