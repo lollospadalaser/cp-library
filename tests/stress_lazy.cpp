@@ -23,18 +23,18 @@ static void fail(const char* msg){
 }
 static void check(bool ok, const char* msg){ if (!ok) fail(msg); }
 
-template <class Info, class F>
-static int brute_max_right(const std::vector<Info>& b, int l, F f){
-    Info acc = Info::e();
+template <class info, class F>
+static int brute_max_right(const std::vector<info>& b, int l, F f){
+    info acc = info::e();
     for (int r = l; r < (int)b.size(); ++r) {
         if (!f(acc + b[r])) return r;
         acc = acc + b[r];
     }
     return (int)b.size();
 }
-template <class Info, class F>
-static int brute_min_left(const std::vector<Info>& b, int r, F f){
-    Info acc = Info::e();
+template <class info, class F>
+static int brute_min_left(const std::vector<info>& b, int r, F f){
+    info acc = info::e();
     for (int l = r - 1; l >= 0; --l) {
         if (!f(b[l] + acc)) return l + 1;
         acc = b[l] + acc;
@@ -292,7 +292,7 @@ static void test_set_add(int iters){
     std::printf("  %s: OK (%d iters)\n", G_block, iters);
 }
 
-// ====================== 5) lazy tree over non-commutative Info (order test)
+// ====================== 5) lazy tree over non-commutative info (order test)
 struct UnitTag {
     static UnitTag id(){ return {}; }
     static UnitTag compose(const UnitTag&, const UnitTag&){ return {}; }

@@ -7,8 +7,8 @@ deleted without touching the rest.
 
 | file | fastest | what it is |
 |---|---|---|
-| `seg.hpp` | — | `segtree<Info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
-| `lazy_seg.hpp` | — | `lazyseg<Info, Tag>`: the above plus range updates |
+| `seg.hpp` | — | `segtree<info>`: point updates, range queries, tree binary search — 2·size array, no recursion |
+| `lazy_seg.hpp` | — | `lazyseg<info, tag>`: the above plus range updates |
 | `conv.hpp` | — | `conv`: convolution modulo a friendly prime (radix-2 NTT, cached twiddles) |
 | `poly.hpp` | — | `poly<P>`: `+ - *`, scalar `*`, `deriv`, `integ`, `eval`, `inv`, `pow` — friendly prime |
 | `poly_extra.hpp` | — | `poly_divmod`, `poly_sqrt`, `bostan_mori`: the operations a contest template rarely needs, built on `poly.hpp` |
@@ -25,7 +25,7 @@ deleted without touching the rest.
 | `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
 | `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`pb`/`sz`/`nl`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
-| `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
+| `snippets.cpp` | — | ready-made `info`/`tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
 | `tests/` | — | stress tests (random ops vs a brute-force reference) and benchmarks |
 
@@ -59,26 +59,26 @@ the 2·10⁶ rows are stable.
 
 ### The idea
 The tree holds your array `a[0..n-1]`. Each node covers a range of positions and stores an
-`Info` = the "summary" of that range (its sum, its min, ...). You never write tree code:
+`info` = the "summary" of that range (its sum, its min, ...). You never write tree code:
 you fill in a few small functions and the tree calls them.
 Everything is 0-based **half-open `[l, r)`** — l included, r excluded — in *every* function,
 `map` included.
 
 ### The functions YOU write
 
-#### `Info::e()` — summary of an empty range
+#### `info::e()` — summary of an empty range
 The neutral value; `prod(l, l)` returns it, and it fills unused tree slots.
 - sum → `{0}` · min → `{+INF}` · max → `{−INF}` · gcd → `{0}` · concat → `{""}`
 
-#### `Info::operator+(const Info& o)` — merge two adjacent ranges
+#### `info::operator+(const info& o)` — merge two adjacent ranges
 `summary(left) + summary(right)`.
 - sum → `{s + o.s}` · min → `{min(m, o.m)}` · concat → `{s + o.s}` (order matters)
 Associative; commutativity NOT required (the left range is the left operand).
 
-#### `Tag::id()` — the do-nothing update
+#### `tag::id()` — the do-nothing update
 - add → `{0}` · multiply → `{1}` · set+add → `{has = false}`
 
-#### `Tag::compose(const Tag& f, const Tag& g)` — combine two pending updates
+#### `tag::compose(const tag& f, const tag& g)` — combine two pending updates
 Returns the single tag that means **"apply g first, then f"**. Needed when a new update
 lands on a node that already has a pending one.
 - add: `{f.a + g.a}`
@@ -86,7 +86,7 @@ lands on a node that already has a pending one.
 - set+add: `if (f.has) return {true, f.v, f.a}; else return {g.has, g.v, g.a + f.a};`
 (For commuting updates like add or multiply this is trivial; set makes the order matter.)
 
-#### `Info::map(const Tag& f, const Info& x, int l, int r)` — apply a pending update to a summary
+#### `info::map(const tag& f, const info& x, int l, int r)` — apply a pending update to a summary
 `x` is the summary of a node covering `a[l..r)` (half-open, so the node has `r - l` elements).
 - "add c": sum → `x.s + c * (r - l)` · min → `x.m + c`
 - "multiply k": sum → `x.s * k`
@@ -97,7 +97,7 @@ and when pushing pending updates down to the children.
 ### Tree methods
 
 **Building**
-- `segtree(const vector<Info>& a)` / `lazyseg(const vector<Info>& a)` — build from your array. O(n). *required*
+- `segtree(const vector<info>& a)` / `lazyseg(const vector<info>& a)` — build from your array. O(n). *required*
 - `segtree(int n)` / `lazyseg(int n)` — n elements, all `e()`; fill later with `set`. O(n). *optional*
 
 **Queries**
@@ -128,7 +128,7 @@ and when pushing pending updates down to the children.
 Members marked *optional* can be deleted if a problem doesn't use them.
 
 ### Predicates for max_right / min_left
-- no side effects; `f(Info::e()) == true`;
+- no side effects; `f(info::e()) == true`;
 - monotone in the direction the range grows (`max_right` grows to the right, `min_left`
   to the left): once `f` becomes false it must stay false.
   - OK: "prefix sum < X" with non-negative values.

@@ -37,7 +37,7 @@ struct Min {
     Min operator+(const Min &o) const{ return {min(m, o.m)}; }
 };
 
-// lazy: range add on a sum. Note the contract: map() lives on Info, and its bounds are half-open.
+// lazy: range add on a sum. Note the contract: map() lives on info, and its bounds are half-open.
 struct Add;
 struct LSum {
     long long s = 0, len = 0;

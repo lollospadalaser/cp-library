@@ -1,4 +1,4 @@
-// Contest snippets: ready-made Info/Tag pairs for the contest edition.
+// Contest snippets: ready-made info/tag pairs for the contest edition.
 // Copy the pair closest to your problem and adjust names / map() / compose().
 // (The pairs are independent; each is complete. They compile as-is.)
 // Self-check: clang++ -std=c++17 -DSNIPPETS_SELFTEST snippets.cpp -o /tmp/s && /tmp/s
