@@ -11,19 +11,19 @@
 #include <algorithm>
 #include <cstdio>
 
-struct MaxInfo {
+struct mx {
     long long m = (long long)-4e18;                            // -INF
-    static MaxInfo e() { return {(long long)-4e18}; }          // identity of max: max(-INF, x) = x
-    MaxInfo operator+(const MaxInfo& o) const { return {std::max(m, o.m)}; }   // merge = max
+    static mx e() { return {(long long)-4e18}; }          // identity of max: max(-INF, x) = x
+    mx operator+(const mx& o) const { return {std::max(m, o.m)}; }   // merge = max
 };
 
 int main() {
     int n, q;
     std::scanf("%d %d", &n, &q);
-    vector<MaxInfo> a(n);
+    vector<mx> a(n);
     for (auto& x : a) std::scanf("%lld", &x.m);
 
-    segtree<MaxInfo> seg(a);                    // build, O(n)
+    segtree<mx> seg(a);                    // build, O(n)
 
     while (q--) {
         int op;

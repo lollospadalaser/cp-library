@@ -136,7 +136,7 @@ Members marked *optional* can be deleted if a problem doesn't use them.
   - NOT OK: "prefix sum < X" with negatives; lexicographic "s <= T" for `min_left`.
 Example — first index where the prefix sum reaches X:
 ```cpp
-int r2 = st.max_right(l, [&](SumInfo x) { return x.s < X; });
+int r2 = st.max_right(l, [&](sum x) { return x.s < X; });
 ```
 
 ### Conventions
@@ -162,20 +162,20 @@ int r2 = st.max_right(l, [&](SumInfo x) { return x.s < X; });
 
 ### Full example: range add + range sum (Luogu P3372)
 ```cpp
-struct AddTag { long long a = 0;
-    static AddTag id() { return {}; }
-    static AddTag compose(const AddTag& f, const AddTag& g) { return {f.a + g.a}; } };
-struct SumInfo { long long s = 0;
-    static SumInfo e() { return {}; }
-    SumInfo operator+(const SumInfo& o) const { return {s + o.s}; }
-    static SumInfo map(const AddTag& f, const SumInfo& x, int l, int r) { return {x.s + f.a * (r - l)}; } };
+struct add { long long a = 0;
+    static add id() { return {}; }
+    static add compose(const add& f, const add& g) { return {f.a + g.a}; } };
+struct sum { long long s = 0;
+    static sum e() { return {}; }
+    sum operator+(const sum& o) const { return {s + o.s}; }
+    static sum map(const add& f, const sum& x, int l, int r) { return {x.s + f.a * (r - l)}; } };
 
 int main() {
     ios_base::sync_with_stdio(false); cin.tie(0);
     int n, q; cin >> n >> q;
-    vector<SumInfo> a(n);
+    vector<sum> a(n);
     for (auto& x : a) cin >> x.s;
-    lazyseg<SumInfo, AddTag> st(a);
+    lazyseg<sum, add> st(a);
     while (q--) {
         int op, l, r; cin >> op >> l >> r; --l;
         if (op == 1) { long long c; cin >> c; st.apply(l, r, {c}); }
@@ -188,15 +188,15 @@ int main() {
 `example_max.cpp` in this folder is a complete, runnable program. The essentials:
 
 ```cpp
-struct MaxInfo {
+struct mx {
     long long m = (long long)-4e18;                        // -INF
-    static MaxInfo e() { return {(long long)-4e18}; }      // identity of max: max(-INF, x) = x
-    MaxInfo operator+(const MaxInfo& o) const { return {std::max(m, o.m)}; }   // merge = max
+    static mx e() { return {(long long)-4e18}; }      // identity of max: max(-INF, x) = x
+    mx operator+(const mx& o) const { return {std::max(m, o.m)}; }   // merge = max
 };
 
-vector<MaxInfo> a(n);
+vector<mx> a(n);
 for (auto& x : a) cin >> x.m;
-segtree<MaxInfo> seg(a);
+segtree<mx> seg(a);
 
 seg.set(p, {seg.get(p).m + x});     // "a[p] += x": read, add, write back
 seg.prod(l, r).m;                   // max of a[l..r)
