@@ -24,18 +24,14 @@ struct bits {
 		for(int i = 0; i < sz(s) && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
 	}
 
-	static void chk(int i){ if(unsigned(i) >= unsigned(N)) abort(); }
 
 	bool operator[](int i) const{         // optional
-		chk(i);
 		return (w[i >> 6] >> (i & 63)) & 1ull;
 	}
 	bool test(int i) const{
-		chk(i);
 		return (w[i >> 6] >> (i & 63)) & 1ull;
 	}
 	void set(int i){
-		chk(i);
 		w[i >> 6] |= 1ull << (i & 63);
 	}
 	void set(){
@@ -45,7 +41,6 @@ struct bits {
 		w[W - 1] &= LAST;
 	}
 	void reset(int i){
-		chk(i);
 		w[i >> 6] &= ~(1ull << (i & 63));
 	}
 	void reset(){
@@ -54,7 +49,6 @@ struct bits {
 		i++) w[i] = 0;
 	}
 	void flip(int i){
-		chk(i);
 		w[i >> 6] ^= 1ull << (i & 63);
 	}
 	void flip(){

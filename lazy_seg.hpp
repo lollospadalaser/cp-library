@@ -77,15 +77,11 @@ struct lazyseg{
 
 	// ---- from here down: same order and signatures as seg.hpp, with a push of the visited paths ----
 	void set(int p, const Info &x){                                                 // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
 		p += size, push_path(p), t[p] = x;
 		for(int i = 1; i <= lg; i++)
 			update(p >> i);
 	}
 	Info get(int p){                                                                // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
 		return prod(p, p + 1);
 	}
 	Info prod(int l, int r){                                  // [l, r); pushes pending tags
@@ -170,8 +166,6 @@ struct lazyseg{
 		pull_range(l0, r0);
 	}
 	void apply(int p, const Tag &f){                                                // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
 		p += size, push_path(p), t[p] = Info::map(f, t[p], p - size, p - size + 1);
 		for(int i = 1; i <= lg; i++)
 			update(p >> i);

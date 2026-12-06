@@ -51,8 +51,7 @@ Both trees use one flat `2·size` array: no recursion, half the memory of the cl
 
 Both implementations printed an identical transcript of every public member on the way out — the whole
 `(l, r)` grid including empty and out-of-range ranges, `max_right`/`min_left` with out-of-range
-arguments, and all eight abort cases for point operations outside `[0, n)` — with and without
-`-DNDEBUG`. So the swap changed the inside, not the contract.
+arguments — with and without `-DNDEBUG`. So the swap changed the inside, not the contract.
 
 `n` is the logical size. `size` (the padded power of two, where the leaves start) and, in the lazy
 tree, `lg` are exposed as members. The `n = q = 2·10⁵` rows vary ±15 % between runs (30 ms cells);
@@ -148,10 +147,11 @@ int r2 = st.max_right(l, [&](sum x) { return x.s < X; });
 - ranges are clamped, not trusted: `prod`/`apply` clamp both endpoints to `[0, n]` and return `e()`
   (or do nothing) when the range ends up empty, so `prod(5, 2)`, `prod(10, 12)` and `prod(-3, 2)`
   are all safe. `max_right(l, f)` clamps `l`, `min_left(r, f)` clamps `r`.
-- point indices are not clamped or tolerated: `set(p)`, `get(p)`, `apply(p)` stop the program in every
-  build — an `assert` with the function name and line in normal builds, and an unconditional `abort()`
-  even with `-DNDEBUG` — because there is no correct answer for a position that does not exist.
-  (Before this they silently read or wrote the wrong element.)
+- point indices are the caller's: `set(p)`, `get(p)`, `apply(p)` do **not** check `p` — no assert, no
+  branch. Range arguments ARE clamped (`prod` clamps `l` and `r`, `max_right`/`min_left` clamp their
+  argument) because that costs nothing and makes the empty-range cases correct. The bounds checks that
+  used to stop the program were removed at Lollo's request: "this is useless, the point is to have short
+  code not good code, I will call it with the correct parameters".
 - `prod(l, l)` = `e()`;  n >= 1.
 
 ### The rules (all the tree needs to be correct)
@@ -387,8 +387,8 @@ a.find_first();  a.find_next(i);  a.to_string();  a == b;
 - `a.w[i]` — the raw words are public, for hand-written loops.
 
 `~`, `<<` and `>>` are masked to N bits, so `count()` is never fooled by stray high bits and
-`a << N` is empty. Bit indices are checked: an index outside `[0, N)` stops the program (`assert` with
-`-DNDEBUG` off, unconditional `abort()` otherwise), like the point operations of the segment trees.
+`a << N` is empty. Bit indices are not checked, like the point operations of the segment trees — an index outside `[0, N)`
+is the caller's bug.
 
 ### What it is for: the bit-parallel LCS
 The classic use is LCS in O(nm/64). Keep one bit vector `S`; for each character of `a`

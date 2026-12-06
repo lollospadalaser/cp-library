@@ -29,15 +29,11 @@ struct segtree{
 			t[i] = t[i << 1] + t[i << 1 | 1];
 	}
 	void set(int p, const Info &x){                                 // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
 		t[p += size] = x;
 		for(p >>= 1; p; p >>= 1)
 			t[p] = t[p << 1] + t[p << 1 | 1];
 	}
 	Info get(int p) const{                                          // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
 		return t[p + size];
 	}
 	Info prod(int l, int r) const{                                  // [l, r)
