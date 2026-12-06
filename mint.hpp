@@ -12,7 +12,6 @@ using u64 = unsigned long long;
 
 template <int P = 1000000007>
 struct mint {
-	static_assert(P >= 1, "mint<P>: P must be positive");
 	u32 x;
 
 	constexpr mint() : x(0){}

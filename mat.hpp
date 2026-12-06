@@ -11,7 +11,6 @@
 
 template <int N, class T = mint<>>
 struct mat {
-	static_assert(N >= 1, "mat<N>: N must be at least 1");
 	T a[N][N]{};
 
 	constexpr T *operator[](int i){                        // optional

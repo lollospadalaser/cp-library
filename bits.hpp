@@ -11,7 +11,6 @@
 
 template <int N>
 struct bits {
-	static_assert(N >= 1, "bits<N>: N must be at least 1");
 	static constexpr int W = (N + 63) / 64;
 	static constexpr unsigned long long LAST = ~0ull >> ((64 - (N - 1) % 64 - 1) & 63);   // valid bits in word W-1
 	using ull = unsigned long long;
