@@ -18,25 +18,25 @@ static const char *G_block = "";
 static int G_it = -1, G_op = -1;
 static long long G_mod = -1;
 
-static void fail(const std::string &msg) {
+static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s]: %s   (it=%d op=%d mod=%lld)\n", G_block, msg.c_str(), G_it, G_op, G_mod);
     std::exit(1);
 }
-static void check(bool ok, const std::string &msg) { if (!ok) fail(msg); }
+static void check(bool ok, const std::string &msg){ if (!ok) fail(msg); }
 
 struct Ref {
     int n;
     long long mod;
     std::vector<std::vector<long long>> a;
 
-    Ref(int n, long long mod) : n(n), mod(mod), a(n, std::vector<long long>(n)) {}
-    static Ref id(int n, long long mod) {
+    Ref(int n, long long mod) : n(n), mod(mod), a(n, std::vector<long long>(n)){}
+    static Ref id(int n, long long mod){
         Ref r(n, mod);
         for (int i = 0; i < n; i++) r.a[i][i] = 1 % mod;
         return r;
     }
-    long long norm(long long v) const { return (v % mod + mod) % mod; }
-    Ref mul(const Ref &o) const {
+    long long norm(long long v) const{ return (v % mod + mod) % mod; }
+    Ref mul(const Ref &o) const{
         Ref c(n, mod);
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
@@ -46,22 +46,22 @@ struct Ref {
             }
         return c;
     }
-    Ref add(const Ref &o) const {
+    Ref add(const Ref &o) const{
         Ref c(n, mod);
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) c.a[i][j] = norm(a[i][j] + o.a[i][j]);
         return c;
     }
-    Ref sub(const Ref &o) const {
+    Ref sub(const Ref &o) const{
         Ref c(n, mod);
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) c.a[i][j] = norm(a[i][j] - o.a[i][j]);
         return c;
     }
-    Ref tran() const {
+    Ref tran() const{
         Ref c(n, mod);
         for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) c.a[i][j] = a[j][i];
         return c;
     }
-    Ref pow(long long e) const {
+    Ref pow(long long e) const{
         Ref r = id(n, mod), b = *this;
         while (e) { if (e & 1) r = r.mul(b); b = b.mul(b), e >>= 1; }
         return r;
@@ -69,7 +69,7 @@ struct Ref {
 };
 
 template <int N, class Z>
-static void compare(const mat<N, Z> &m, const Ref &r, const char *what) {
+static void compare(const mat<N, Z> &m, const Ref &r, const char *what){
     for (int i = 0; i < N; i++)
         for (int j = 0; j < N; j++) {
             G_op = i * N + j;
@@ -78,7 +78,7 @@ static void compare(const mat<N, Z> &m, const Ref &r, const char *what) {
 }
 
 template <int N, class Z>
-static void compare(const mat<N, Z> &m, const mat<N, Z> &r, const char *what) {
+static void compare(const mat<N, Z> &m, const mat<N, Z> &r, const char *what){
     for (int i = 0; i < N; i++)
         for (int j = 0; j < N; j++) {
             G_op = i * N + j;
@@ -87,7 +87,7 @@ static void compare(const mat<N, Z> &m, const mat<N, Z> &r, const char *what) {
 }
 
 template <int N, class Z>
-static void block(const char *name, int ops) {
+static void block(const char *name, int ops){
     G_block = name;
     G_mod = Z::mod();
     const long long mod = Z::mod();
@@ -143,7 +143,7 @@ static void block(const char *name, int ops) {
     std::printf("  %s: OK (%d iters)\n", name, ops);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     int base = 300;

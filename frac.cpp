@@ -26,9 +26,7 @@ struct frac {
 		return norm(*this * frac{other.down,other.up});
 	}
  
-    bool operator<(const frac &other) const {
-        return up * other.down < other.up * down;
-    }
+    bool operator<(const frac &other) const{ return up * other.down < other.up * down; }
 	bool operator<=(const frac &other) const {
         return up * other.down <= other.up * down;
     }

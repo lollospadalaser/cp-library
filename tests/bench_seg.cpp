@@ -15,7 +15,7 @@ using namespace std;
 using Clock = chrono::steady_clock;
 static volatile long long SINK = 0;
 
-static double ms_best3(const function<void()> &f) {
+static double ms_best3(const function<void()> &f){
     double best = 1e30;
     for (int r = 0; r < 3; r++) {
         auto t0 = Clock::now();
@@ -28,31 +28,31 @@ static double ms_best3(const function<void()> &f) {
 
 struct Sum {
     long long s = 0;
-    static Sum e() { return {0}; }
-    Sum operator+(const Sum &o) const { return {s + o.s}; }
+    static Sum e(){ return {0}; }
+    Sum operator+(const Sum &o) const{ return {s + o.s}; }
 };
 struct Min {
     long long m;
-    static Min e() { return {(long long)4e18}; }
-    Min operator+(const Min &o) const { return {min(m, o.m)}; }
+    static Min e(){ return {(long long)4e18}; }
+    Min operator+(const Min &o) const{ return {min(m, o.m)}; }
 };
 
 // lazy: range add on a sum. Note the contract: map() lives on Info, and its bounds are half-open.
 struct Add;
 struct LSum {
     long long s = 0, len = 0;
-    static LSum e() { return {0, 0}; }
+    static LSum e(){ return {0, 0}; }
     static LSum map(const Add &f, const LSum &x, int l, int r);
-    LSum operator+(const LSum &o) const { return {s + o.s, len + o.len}; }
+    LSum operator+(const LSum &o) const{ return {s + o.s, len + o.len}; }
 };
 struct Add {
     long long v = 0;
-    static Add id() { return {0}; }
-    static Add compose(const Add &f, const Add &g) { return {f.v + g.v}; }
+    static Add id(){ return {0}; }
+    static Add compose(const Add &f, const Add &g){ return {f.v + g.v}; }
 };
-LSum LSum::map(const Add &f, const LSum &x, int l, int r) { return {x.s + f.v * (r - l), x.len}; }
+LSum LSum::map(const Add &f, const LSum &x, int l, int r){ return {x.s + f.v * (r - l), x.len}; }
 
-int main() {
+int main(){
     mt19937_64 rng(20261029ULL);
     const int Q = 200000;
     printf("%s\n", WHICH);

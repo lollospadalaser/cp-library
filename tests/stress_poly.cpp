@@ -32,27 +32,25 @@ static std::mt19937_64 RNG(20261030ULL);
 static const char *G_op = "";
 static int G_n = -1, G_idx = -1;
 
-[[noreturn]] static void fail(const std::string &msg) {
+[[noreturn]] static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s] n=%d index=%d: %s\n", G_op, G_n, G_idx, msg.c_str());
     std::exit(1);
 }
-static void ok(const char *op) { std::printf("  %-24s OK\n", op); }
+static void ok(const char *op){ std::printf("  %-24s OK\n", op); }
 
 // ---------------------------------------------------------------------------- reference toolkit
 
 template <int P>
-static mint<P> at(const std::vector<mint<P>> &a, int i) {
-    return (i >= 0 && i < (int)a.size()) ? a[i] : mint<P>(0);
-}
+static mint<P> at(const std::vector<mint<P>> &a, int i){ return (i >= 0 && i < (int)a.size()) ? a[i] : mint<P>(0); }
 
 template <int P>
-static std::vector<mint<P>> trim(std::vector<mint<P>> a) {
+static std::vector<mint<P>> trim(std::vector<mint<P>> a){
     while (!a.empty() && a.back().val() == 0) a.pop_back();
     return a;
 }
 
 template <int P>
-static int deg(const std::vector<mint<P>> &a) {                       // -1 for the zero polynomial
+static int deg(const std::vector<mint<P>> &a){                       // -1 for the zero polynomial
     int d = (int)a.size() - 1;
     while (d >= 0 && a[d].val() == 0) d--;
     return d;
@@ -60,7 +58,7 @@ static int deg(const std::vector<mint<P>> &a) {                       // -1 for 
 
 // schoolbook product, no truncation
 template <int P>
-static std::vector<mint<P>> naive_mul(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b) {
+static std::vector<mint<P>> naive_mul(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b){
     if (a.empty() || b.empty()) return {};
     std::vector<mint<P>> c(a.size() + b.size() - 1, mint<P>(0));
     for (size_t i = 0; i < a.size(); i++) {
@@ -73,7 +71,7 @@ static std::vector<mint<P>> naive_mul(const std::vector<mint<P>> &a, const std::
 
 // schoolbook product truncated to the first n coefficients
 template <int P>
-static std::vector<mint<P>> trunc_mul(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b, int n) {
+static std::vector<mint<P>> trunc_mul(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b, int n){
     if (a.empty() || b.empty() || n <= 0) return {};
     std::vector<mint<P>> c(std::min<size_t>((size_t)n, a.size() + b.size() - 1), mint<P>(0));
     for (size_t i = 0; i < a.size() && (int)i < n; i++) {
@@ -87,7 +85,7 @@ static std::vector<mint<P>> trunc_mul(const std::vector<mint<P>> &a, const std::
 
 // derivative, truncated to n coefficients
 template <int P>
-static std::vector<mint<P>> deriv_ref(const std::vector<mint<P>> &a, int n) {
+static std::vector<mint<P>> deriv_ref(const std::vector<mint<P>> &a, int n){
     std::vector<mint<P>> d(n, mint<P>(0));
     for (int i = 0; i < n; i++) d[i] = at(a, i + 1) * mint<P>((long long)(i + 1));
     return d;
@@ -95,7 +93,7 @@ static std::vector<mint<P>> deriv_ref(const std::vector<mint<P>> &a, int n) {
 
 // 1/a by the O(n^2) coefficient recurrence  (needs a[0] != 0)
 template <int P>
-static std::vector<mint<P>> naive_inv(const std::vector<mint<P>> &a, int n) {
+static std::vector<mint<P>> naive_inv(const std::vector<mint<P>> &a, int n){
     std::vector<mint<P>> r(n, mint<P>(0));
     mint<P> i0 = a[0].inv();
     r[0] = i0;
@@ -110,7 +108,7 @@ static std::vector<mint<P>> naive_inv(const std::vector<mint<P>> &a, int n) {
 // (ln a)' == a'/a mod x^(n-1), with a'/a built two ways: the O(n^2) series-inverse recurrence and
 // the library's own poly_inv (the two must agree — that is the identity as stated, made independent).
 template <int P>
-static void check_ln_identity(const std::vector<mint<P>> &a, const std::vector<mint<P>> &lg, int n) {
+static void check_ln_identity(const std::vector<mint<P>> &a, const std::vector<mint<P>> &lg, int n){
     if (n <= 1) return;
     auto ia_naive = naive_inv(a, n);
     auto ia_api = poly_inv(a, n);
@@ -125,7 +123,7 @@ static void check_ln_identity(const std::vector<mint<P>> &a, const std::vector<m
 // schoolbook long division
 template <int P>
 static void naive_divmod(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b,
-                         std::vector<mint<P>> &q, std::vector<mint<P>> &r) {
+                         std::vector<mint<P>> &q, std::vector<mint<P>> &r){
     std::vector<mint<P>> A = trim(a), B = trim(b);
     q.clear();
     if (B.empty()) { r.clear(); return; }              // never called with b == 0
@@ -146,7 +144,7 @@ static void naive_divmod(const std::vector<mint<P>> &a, const std::vector<mint<P
 
 // coefficients c_0..c_K of p/q by the linear recurrence  q_0 c_i = p_i - sum_{j>=1} q_j c_{i-j}
 template <int P>
-static std::vector<mint<P>> naive_series_div(const std::vector<mint<P>> &p, const std::vector<mint<P>> &q, int K) {
+static std::vector<mint<P>> naive_series_div(const std::vector<mint<P>> &p, const std::vector<mint<P>> &q, int K){
     std::vector<mint<P>> c(K + 1, mint<P>(0));
     mint<P> iq0 = q[0].inv();
     for (int i = 0; i <= K; i++) {
@@ -159,7 +157,7 @@ static std::vector<mint<P>> naive_series_div(const std::vector<mint<P>> &p, cons
 
 // a^k by repeated squaring with schoolbook truncated multiplication (any a, small k)
 template <int P>
-static std::vector<mint<P>> naive_pow(const std::vector<mint<P>> &a, long long k, int n) {
+static std::vector<mint<P>> naive_pow(const std::vector<mint<P>> &a, long long k, int n){
     std::vector<mint<P>> r{mint<P>(1)}, base = a;
     if ((int)base.size() > n) base.resize(n);
     while (k > 0) {
@@ -172,7 +170,7 @@ static std::vector<mint<P>> naive_pow(const std::vector<mint<P>> &a, long long k
 
 // (1 + b)^k = sum_j C(k,j) b^j truncated to n terms — a large-k reference that needs no exp/ln
 template <int P>
-static std::vector<mint<P>> naive_pow_unit(const std::vector<mint<P>> &a, long long k, int n) {
+static std::vector<mint<P>> naive_pow_unit(const std::vector<mint<P>> &a, long long k, int n){
     std::vector<mint<P>> b = a;
     while ((int)b.size() < n) b.push_back(mint<P>(0));
     b[0] -= mint<P>(1);                                  // a[0] == 1  =>  b[0] == 0
@@ -193,7 +191,7 @@ static std::vector<mint<P>> naive_pow_unit(const std::vector<mint<P>> &a, long l
 // ---------------------------------------------------------------------------- reporting helpers
 
 template <int P>
-static void expect_exact(const char *what, const std::vector<mint<P>> &got, const std::vector<mint<P>> &want) {
+static void expect_exact(const char *what, const std::vector<mint<P>> &got, const std::vector<mint<P>> &want){
     size_t n = std::max(got.size(), want.size());
     for (size_t i = 0; i < n; i++)
         if (at(got, (int)i) != at(want, (int)i)) {
@@ -204,7 +202,7 @@ static void expect_exact(const char *what, const std::vector<mint<P>> &got, cons
 }
 
 template <int P>
-static void expect_trunc(const char *what, const std::vector<mint<P>> &got, const std::vector<mint<P>> &want, int n) {
+static void expect_trunc(const char *what, const std::vector<mint<P>> &got, const std::vector<mint<P>> &want, int n){
     for (int i = 0; i < n; i++)
         if (at(got, i) != at(want, i)) {
             G_idx = i;
@@ -216,32 +214,32 @@ static void expect_trunc(const char *what, const std::vector<mint<P>> &got, cons
 // ---------------------------------------------------------------------------- random inputs
 
 template <int P>
-static std::vector<mint<P>> rnd(int len) {
+static std::vector<mint<P>> rnd(int len){
     std::vector<mint<P>> a(len < 1 ? 1 : len);
     for (auto &x : a) x = mint<P>((long long)(RNG() % (unsigned long long)P));
     return a;
 }
 
 template <int P>
-static std::vector<mint<P>> rnd_unit(int len) {                        // a[0] != 0
+static std::vector<mint<P>> rnd_unit(int len){                        // a[0] != 0
     auto a = rnd<P>(len);
     a[0] = mint<P>((long long)(1 + RNG() % (unsigned long long)(P - 1)));
     return a;
 }
 
 template <int P>
-static std::vector<mint<P>> rnd_lead(int len) {                        // a.back() != 0
+static std::vector<mint<P>> rnd_lead(int len){                        // a.back() != 0
     auto a = rnd<P>(len);
     a.back() = mint<P>((long long)(1 + RNG() % (unsigned long long)(P - 1)));
     return a;
 }
 
-static int rnd_len(int n) { return 1 + int(RNG() % (unsigned)n); }
+static int rnd_len(int n){ return 1 + int(RNG() % (unsigned)n); }
 
 // ---------------------------------------------------------------------------- poly_add / sub / mul / deriv / integ
 
 template <int P>
-static void block_basic(int scale) {
+static void block_basic(int scale){
     using Z = mint<P>;
 
     G_op = "poly_add/poly_sub";
@@ -326,7 +324,7 @@ static void block_basic(int scale) {
 // ---------------------------------------------------------------------------- (1) poly_inv
 
 template <int P>
-static void block_inv(const std::vector<int> &sizes, int scale) {
+static void block_inv(const std::vector<int> &sizes, int scale){
     using Z = mint<P>;
     G_op = "poly_inv";
     for (int n : sizes) {
@@ -364,7 +362,7 @@ static void block_inv(const std::vector<int> &sizes, int scale) {
 // ---------------------------------------------------------------------------- (2) poly_divmod
 
 template <int P>
-static void check_divmod(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b, int label_n) {
+static void check_divmod(const std::vector<mint<P>> &a, const std::vector<mint<P>> &b, int label_n){
     using Z = mint<P>;
     G_n = label_n; G_idx = -1;
     auto qr = poly_divmod(a, b);
@@ -387,7 +385,7 @@ static void check_divmod(const std::vector<mint<P>> &a, const std::vector<mint<P
 }
 
 template <int P>
-static void block_divmod(int scale) {
+static void block_divmod(int scale){
     using Z = mint<P>;
     G_op = "poly_divmod";
     for (int rep = 0; rep < 20 * scale; rep++) {                     // random degrees
@@ -428,7 +426,7 @@ static void block_divmod(int scale) {
 // ---------------------------------------------------------------------------- (5) poly_sqrt
 
 template <int P>
-static void block_sqrt(const std::vector<int> &sizes, int scale) {
+static void block_sqrt(const std::vector<int> &sizes, int scale){
     using Z = mint<P>;
     G_op = "poly_sqrt";
     for (int n : sizes) {
@@ -462,7 +460,7 @@ static void block_sqrt(const std::vector<int> &sizes, int scale) {
 // ---------------------------------------------------------------------------- (6) poly_pow
 
 template <int P>
-static void block_pow(int scale) {
+static void block_pow(int scale){
     using Z = mint<P>;
     G_op = "poly_pow";
 
@@ -513,7 +511,7 @@ static void block_pow(int scale) {
 
 template <int P>
 static void bostan_case(const std::vector<mint<P>> &p, const std::vector<mint<P>> &q,
-                        const std::vector<mint<P>> &ref, const std::vector<int> &ks) {
+                        const std::vector<mint<P>> &ref, const std::vector<int> &ks){
     for (int k : ks) {
         G_n = k; G_idx = k;
         auto got = bostan_mori(p, q, k);
@@ -524,7 +522,7 @@ static void bostan_case(const std::vector<mint<P>> &p, const std::vector<mint<P>
 }
 
 template <int P>
-static void block_bostan(int scale) {
+static void block_bostan(int scale){
     using Z = mint<P>;
     G_op = "bostan_mori";
 
@@ -605,7 +603,7 @@ static void block_bostan(int scale) {
 // ---------------------------------------------------------------------------- (8) edge cases
 
 template <int P>
-static void block_edges() {
+static void block_edges(){
     using Z = mint<P>;
     G_op = "edges";
 
@@ -669,7 +667,7 @@ static void block_edges() {
 // ---------------------------------------------------------------------------- large n
 
 template <int P>
-static void block_big() {
+static void block_big(){
     using Z = mint<P>;
     for (int n : {4095, 4096}) {
         int half = n / 2;
@@ -732,7 +730,7 @@ static void block_big() {
 // ---------------------------------------------------------------------------- driver
 
 template <int P>
-static void run_suite(int scale, const std::vector<int> &sizes, bool big) {
+static void run_suite(int scale, const std::vector<int> &sizes, bool big){
     std::printf("poly<%d>:\n", P);
     block_basic<P>(scale);
     block_inv<P>(sizes, scale);
@@ -744,7 +742,7 @@ static void run_suite(int scale, const std::vector<int> &sizes, bool big) {
     if (big) block_big<P>();
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     std::printf("stress_poly: poly.hpp verification (scale %d)\n", scale);

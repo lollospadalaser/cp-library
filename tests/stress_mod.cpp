@@ -15,23 +15,21 @@ using u128 = __uint128_t;
 
 static std::mt19937_64 RNG(20261018ULL);
 
-static long long rnd(long long a, long long b) {
-    return a + (long long)(RNG() % (unsigned long long)(b - a + 1));
-}
+static long long rnd(long long a, long long b){ return a + (long long)(RNG() % (unsigned long long)(b - a + 1)); }
 static const char *G_block = "";
 static int G_it = -1, G_op = -1, G_i = -1;
 static long long G_m = -1;
 
-static void fail(const std::string &msg) {
+static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s]: %s   (it=%d op=%d i=%d m=%lld)\n",
                  G_block, msg.c_str(), G_it, G_op, G_i, G_m);
     std::exit(1);
 }
-static void check(bool ok, const std::string &msg) { if (!ok) fail(msg); }
+static void check(bool ok, const std::string &msg){ if (!ok) fail(msg); }
 
-static long long norm(long long v, long long m) { return ((v % m) + m) % m; }
+static long long norm(long long v, long long m){ return ((v % m) + m) % m; }
 
-static long long ref_pow(long long a, long long e, long long m) {
+static long long ref_pow(long long a, long long e, long long m){
     long long r = 1 % m;
     for (a = norm(a, m); e; e >>= 1) {
         if (e & 1) r = (long long)((u128)r * a % m);
@@ -40,7 +38,7 @@ static long long ref_pow(long long a, long long e, long long m) {
     return r;
 }
 
-static long long ref_inv(long long a, long long m) {
+static long long ref_inv(long long a, long long m){
     long long g = std::gcd(a, m);
     check(g == 1, "ref_inv: not invertible");
     long long x = 0, y = 1, b = m, c = a % m;
@@ -53,7 +51,7 @@ static long long ref_inv(long long a, long long m) {
     return norm(x, m);
 }
 
-static long long brute_inv(long long a, long long m) {
+static long long brute_inv(long long a, long long m){
     for (long long i = 0; i < m; i++) if (a * i % m == 1) return i;
     return -1;
 }
@@ -65,7 +63,7 @@ static const long long EXTREME[] = {
 };
 
 template <class Z>
-static void block(long long m, int n, int ops) {
+static void block(long long m, int n, int ops){
     std::vector<Z> a(n);
     std::vector<long long> r(n);
 
@@ -147,7 +145,7 @@ static void block(long long m, int n, int ops) {
 }
 
 template <class Z>
-static void inv_block(long long m, int iters) {
+static void inv_block(long long m, int iters){
     if (m == 1) {
         check(Z(0).inv().val() == 0, "inv mod 1");
         check(Z(0).pow(5).val() == 0, "pow mod 1");
@@ -163,7 +161,7 @@ static void inv_block(long long m, int iters) {
     }
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     int n = 64, ops = 4000 * scale;

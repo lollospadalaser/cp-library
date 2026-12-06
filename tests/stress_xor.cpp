@@ -12,24 +12,24 @@
 static std::mt19937_64 RNG(20261206);
 static long long CHECKS = 0;
 
-[[noreturn]] static void fail(const char *what, int a = -1, int b = -1) {
+[[noreturn]] static void fail(const char *what, int a = -1, int b = -1){
     std::printf("  FAIL [%s] a=%d b=%d\n", what, a, b);
     std::exit(1);
 }
-static void check(bool ok, const char *what, int a = -1, int b = -1) {
+static void check(bool ok, const char *what, int a = -1, int b = -1){
     CHECKS++;
     if (!ok) fail(what, a, b);
 }
 
 // c[k] = sum over x xor y == k of a[x]*b[y], straight from the definition.
-static std::vector<long long> brute(const std::vector<long long> &a, const std::vector<long long> &b) {
+static std::vector<long long> brute(const std::vector<long long> &a, const std::vector<long long> &b){
     std::vector<long long> c(a.size() + b.size() - 1, 0);
     for (size_t i = 0; i < a.size(); i++)
         for (size_t j = 0; j < b.size(); j++) c[i ^ j] += a[i] * b[j];
     return c;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     const int scale = argc > 1 ? std::atoi(argv[1]) : 1;
 
     // (1) xor_conv vs the definition, small values so nothing overflows

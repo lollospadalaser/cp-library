@@ -40,7 +40,5 @@ struct euler{
 		reverse(ans.begin(), ans.end());
 		return sz(ans) == sz(used) ? ans : vi{};
 	}
-	void reset(){
-		fill(used.begin(), used.end(), 0);
-	}
+	void reset(){ fill(used.begin(), used.end(), 0); }
 };

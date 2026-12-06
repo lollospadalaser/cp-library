@@ -17,21 +17,21 @@ static std::mt19937_64 RNG(20261028ULL);
 static const char *G_what = "";
 static int G_n = -1, G_m = -1;
 
-[[noreturn]] static void fail(const std::string &msg) {
+[[noreturn]] static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s]: %s  (n=%d m=%d)\n", G_what, msg.c_str(), G_n, G_m);
     std::exit(1);
 }
-static void check(bool ok, const std::string &msg) { if (!ok) fail(msg); }
+static void check(bool ok, const std::string &msg){ if (!ok) fail(msg); }
 
 // exact reference, no modulus
-static std::vector<__int128> naive_ll(const std::vector<long long> &a, const std::vector<long long> &b) {
+static std::vector<__int128> naive_ll(const std::vector<long long> &a, const std::vector<long long> &b){
     std::vector<__int128> c(a.size() + b.size() - 1, 0);
     for (size_t i = 0; i < a.size(); i++)
         for (size_t j = 0; j < b.size(); j++) c[i + j] += (__int128)a[i] * b[j];
     return c;
 }
 
-static void block_friendly(int mod, int scale) {
+static void block_friendly(int mod, int scale){
     G_what = mod == 998244353 ? "conv/998244353" : "conv/other-prime";
     std::vector<int> sizes = {1, 2, 3, 4, 5, 7, 60, 61, 62, 63, 64, 65, 66, 127, 128, 129, 130, 255, 256, 257, 512, 1000};
     for (int n : sizes) {
@@ -55,7 +55,7 @@ static void block_friendly(int mod, int scale) {
     std::printf("  mod %d: OK\n", mod);
 }
 
-static void block_mint(int scale) {
+static void block_mint(int scale){
     G_what = "conv/mint";
     using Z = mint<998244353>;
     for (int rep = 0; rep < scale * 5; rep++) {
@@ -73,7 +73,7 @@ static void block_mint(int scale) {
     std::printf("  mint<998244353>: OK\n");
 }
 
-static void block_arb(int scale) {
+static void block_arb(int scale){
     G_what = "conv_arb";
     for (int mod : {1000000007, 1000000009, 998244353, 1004535809, 469762049}) {
         for (int rep = 0; rep < scale * 3; rep++) {
@@ -96,7 +96,7 @@ static void block_arb(int scale) {
     std::printf("  conv_arb (1e9+7, 1e9+9, three friendly primes, negatives): OK\n");
 }
 
-static void block_ll(int scale) {
+static void block_ll(int scale){
     G_what = "conv_ll";
     for (int rep = 0; rep < scale * 3; rep++) {
         int n = 1 + int(RNG() % 150), m = 1 + int(RNG() % 150);
@@ -112,7 +112,7 @@ static void block_ll(int scale) {
     std::printf("  conv_ll (exact, negatives, coefficients up to 1e8): OK\n");
 }
 
-static void block_edges() {
+static void block_edges(){
     G_what = "edges";
     // empty
     check(conv(std::vector<int>{}, std::vector<int>{1, 2}, 998244353).empty(), "empty a");
@@ -140,7 +140,7 @@ static void block_edges() {
 }
 
 // The classic use: multiply two big integers given as digit strings.
-static void block_bigint(int scale) {
+static void block_bigint(int scale){
     G_what = "bigint";
     for (int rep = 0; rep < scale * 2; rep++) {
         int la = 1 + int(RNG() % 400), lb = 1 + int(RNG() % 400);
@@ -178,7 +178,7 @@ static void block_bigint(int scale) {
     std::printf("  big integer multiplication via conv_ll: OK\n");
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     block_friendly(998244353, scale);

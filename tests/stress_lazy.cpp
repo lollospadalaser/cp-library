@@ -11,22 +11,20 @@
 #include <vector>
 
 static std::mt19937_64 RNG(20261002ULL);
-static long long rnd(long long a, long long b) {
-    return a + (long long)(RNG() % (unsigned long long)(b - a + 1));
-}
+static long long rnd(long long a, long long b){ return a + (long long)(RNG() % (unsigned long long)(b - a + 1)); }
 
 static const char* G_block = "";
 static int G_it = -1, G_op = -1, G_n = -1, G_l = -1, G_r = -1;
 
-static void fail(const char* msg) {
+static void fail(const char* msg){
     std::fprintf(stderr, "FAIL [%s]: %s   (it=%d op=%d n=%d l=%d r=%d)\n",
                  G_block, msg, G_it, G_op, G_n, G_l, G_r);
     std::exit(1);
 }
-static void check(bool ok, const char* msg) { if (!ok) fail(msg); }
+static void check(bool ok, const char* msg){ if (!ok) fail(msg); }
 
 template <class Info, class F>
-static int brute_max_right(const std::vector<Info>& b, int l, F f) {
+static int brute_max_right(const std::vector<Info>& b, int l, F f){
     Info acc = Info::e();
     for (int r = l; r < (int)b.size(); ++r) {
         if (!f(acc + b[r])) return r;
@@ -35,7 +33,7 @@ static int brute_max_right(const std::vector<Info>& b, int l, F f) {
     return (int)b.size();
 }
 template <class Info, class F>
-static int brute_min_left(const std::vector<Info>& b, int r, F f) {
+static int brute_min_left(const std::vector<Info>& b, int r, F f){
     Info acc = Info::e();
     for (int l = r - 1; l >= 0; --l) {
         if (!f(b[l] + acc)) return l + 1;
@@ -47,19 +45,19 @@ static int brute_min_left(const std::vector<Info>& b, int r, F f) {
 // =========================================================== 1) add / sum
 struct AddTag {
     long long add = 0;
-    static AddTag id() { return {}; }
-    static AddTag compose(const AddTag& f, const AddTag& g) { return {f.add + g.add}; }
+    static AddTag id(){ return {}; }
+    static AddTag compose(const AddTag& f, const AddTag& g){ return {f.add + g.add}; }
 };
 struct Sum {
     long long sum = 0;
-    static Sum e() { return {}; }
-    Sum operator+(const Sum& o) const { return {sum + o.sum}; }
-    static Sum map(const AddTag& f, const Sum& x, int l, int r) {
+    static Sum e(){ return {}; }
+    Sum operator+(const Sum& o) const{ return {sum + o.sum}; }
+    static Sum map(const AddTag& f, const Sum& x, int l, int r){
         return {x.sum + f.add * (r - l)};
     }
 };
 
-static void test_add_sum(int iters) {
+static void test_add_sum(int iters){
     G_block = "lazy add+sum + searches";
     using Tree = lazyseg<Sum, AddTag>;
     for (int it = 0; it < iters; ++it) {
@@ -82,26 +80,26 @@ static void test_add_sum(int iters) {
                 long long v = rnd(0, 10);                 // non-negative: keeps "sum < X" monotone
                 t.apply(l, r, AddTag{v});
                 for (int i = l; i < r; ++i) b[i] = Sum::map(AddTag{v}, b[i], i, i + 1);
-            } else if (type == 1) {
+            } else if (type == 1){
                 if (l == n) continue;
                 long long v = rnd(0, 10);
                 t.apply(l, AddTag{v});
                 b[l] = Sum::map(AddTag{v}, b[l], l, l + 1);
-            } else if (type == 2) {
+            } else if (type == 2){
                 long long exp = 0;
                 for (int i = l; i < r; ++i) exp += b[i].sum;
                 check(t.prod(l, r).sum == exp, "prod");
-            } else if (type == 3) {
+            } else if (type == 3){
                 if (l == n) continue;
                 Sum x{rnd(0, 10)};
                 t.set(l, x); b[l] = x;
-            } else if (type == 4) {
+            } else if (type == 4){
                 long long X = rnd(1, (op % 2) ? 20LL * n + 5 : 12);
-                auto f = [&](Sum x) { return x.sum < X; };
+                auto f = [&](Sum x){ return x.sum < X; };
                 check(t.max_right(l, f) == brute_max_right(b, l, f), "max_right");
             } else {
                 long long X = rnd(1, (op % 2) ? 20LL * n + 5 : 12);
-                auto f = [&](Sum x) { return x.sum < X; };
+                auto f = [&](Sum x){ return x.sum < X; };
                 check(t.min_left(r, f) == brute_min_left(b, r, f), "min_left");
             }
         }
@@ -116,19 +114,19 @@ static void test_add_sum(int iters) {
 // =========================================================== 2) add / min
 struct AddTag2 {
     long long add = 0;
-    static AddTag2 id() { return {}; }
-    static AddTag2 compose(const AddTag2& f, const AddTag2& g) { return {f.add + g.add}; }
+    static AddTag2 id(){ return {}; }
+    static AddTag2 compose(const AddTag2& f, const AddTag2& g){ return {f.add + g.add}; }
 };
 struct Min2 {
     long long mn = (long long)4e18;
-    static Min2 e() { return {(long long)4e18}; }
-    Min2 operator+(const Min2& o) const { return {std::min(mn, o.mn)}; }
-    static Min2 map(const AddTag2& f, const Min2& x, int, int) {
+    static Min2 e(){ return {(long long)4e18}; }
+    Min2 operator+(const Min2& o) const{ return {std::min(mn, o.mn)}; }
+    static Min2 map(const AddTag2& f, const Min2& x, int, int){
         return {x.mn + f.add};
     }
 };
 
-static void test_add_min(int iters) {
+static void test_add_min(int iters){
     G_block = "lazy add+min";
     using Tree = lazyseg<Min2, AddTag2>;
     for (int it = 0; it < iters; ++it) {
@@ -151,7 +149,7 @@ static void test_add_min(int iters) {
                 long long v = rnd(-5, 5);
                 t.apply(l, r, AddTag2{v});
                 for (int i = l; i < r; ++i) b[i] = Min2::map(AddTag2{v}, b[i], i, i + 1);
-            } else if (type == 1) {
+            } else if (type == 1){
                 long long exp = (long long)4e18;
                 for (int i = l; i < r; ++i) exp = std::min(exp, b[i].mn);
                 check(t.prod(l, r).mn == exp, "prod");
@@ -174,22 +172,22 @@ static constexpr long long MOD = 998244353;
 
 struct AffTag {
     long long mul = 1, add = 0;
-    static AffTag id() { return {}; }
-    static AffTag compose(const AffTag& f, const AffTag& g) {
+    static AffTag id(){ return {}; }
+    static AffTag compose(const AffTag& f, const AffTag& g){
         // f∘g : g first, then f
         return {f.mul * g.mul % MOD, (f.mul * g.add + f.add) % MOD};
     }
 };
 struct Aff {
     long long v = 0;
-    static Aff e() { return {}; }
-    Aff operator+(const Aff& o) const { return {(v + o.v) % MOD}; }
-    static Aff map(const AffTag& f, const Aff& x, int l, int r) {
+    static Aff e(){ return {}; }
+    Aff operator+(const Aff& o) const{ return {(v + o.v) % MOD}; }
+    static Aff map(const AffTag& f, const Aff& x, int l, int r){
         return {(f.mul * x.v + f.add * (r - l)) % MOD};
     }
 };
 
-static void test_affine(int iters) {
+static void test_affine(int iters){
     G_block = "lazy affine+sum (non-commutative compose)";
     using Tree = lazyseg<Aff, AffTag>;
     for (int it = 0; it < iters; ++it) {
@@ -212,7 +210,7 @@ static void test_affine(int iters) {
                 AffTag f{rnd(0, 3), rnd(0, 5)};
                 t.apply(l, r, f);
                 for (int i = l; i < r; ++i) b[i] = Aff::map(f, b[i], i, i + 1);
-            } else if (type == 1) {
+            } else if (type == 1){
                 long long exp = 0;
                 for (int i = l; i < r; ++i) exp = (exp + b[i].v) % MOD;
                 check(t.prod(l, r).v == exp, "prod");
@@ -233,8 +231,8 @@ static void test_affine(int iters) {
 struct SATag {
     bool hasSet = false;
     long long setv = 0, add = 0;
-    static SATag id() { return {}; }
-    static SATag compose(const SATag& f, const SATag& g) {
+    static SATag id(){ return {}; }
+    static SATag compose(const SATag& f, const SATag& g){
         // f∘g : g first, then f
         if (f.hasSet) return {true, f.setv, f.add};
         return {g.hasSet, g.setv, g.add + f.add};
@@ -242,16 +240,16 @@ struct SATag {
 };
 struct SA {
     long long v = 0;
-    static SA e() { return {}; }
-    SA operator+(const SA& o) const { return {v + o.v}; }
-    static SA map(const SATag& f, const SA& x, int l, int r) {
+    static SA e(){ return {}; }
+    SA operator+(const SA& o) const{ return {v + o.v}; }
+    static SA map(const SATag& f, const SA& x, int l, int r){
         long long len = r - l;
         long long base = f.hasSet ? f.setv * len : x.v;
         return {base + f.add * len};
     }
 };
 
-static void test_set_add(int iters) {
+static void test_set_add(int iters){
     G_block = "lazy set+add (non-commutative compose)";
     using Tree = lazyseg<SA, SATag>;
     for (int it = 0; it < iters; ++it) {
@@ -274,11 +272,11 @@ static void test_set_add(int iters) {
                 SATag f = (op % 2) ? SATag{true, rnd(0, 30), rnd(0, 7)} : SATag{false, 0, rnd(0, 7)};
                 t.apply(l, r, f);
                 for (int i = l; i < r; ++i) b[i] = SA::map(f, b[i], i, i + 1);
-            } else if (type == 1) {
+            } else if (type == 1){
                 long long exp = 0;
                 for (int i = l; i < r; ++i) exp += b[i].v;
                 check(t.prod(l, r).v == exp, "prod");
-            } else if (type == 2) {
+            } else if (type == 2){
                 if (l == n) continue;
                 SA x{rnd(0, 30)};
                 t.set(l, x); b[l] = x;
@@ -296,24 +294,24 @@ static void test_set_add(int iters) {
 
 // ====================== 5) lazy tree over non-commutative Info (order test)
 struct UnitTag {
-    static UnitTag id() { return {}; }
-    static UnitTag compose(const UnitTag&, const UnitTag&) { return {}; }
+    static UnitTag id(){ return {}; }
+    static UnitTag compose(const UnitTag&, const UnitTag&){ return {}; }
 };
 struct Str {
     std::string s;
-    static Str e() { return {std::string()}; }
-    Str operator+(const Str& o) const { return {s + o.s}; }
-    static Str map(const UnitTag&, const Str& x, int, int) { return x; }
+    static Str e(){ return {std::string()}; }
+    Str operator+(const Str& o) const{ return {s + o.s}; }
+    static Str map(const UnitTag&, const Str& x, int, int){ return x; }
 };
 
-static std::string rnd_str(int maxlen) {
+static std::string rnd_str(int maxlen){
     int L = (int)rnd(0, maxlen);
     std::string s;
     for (int i = 0; i < L; ++i) s.push_back((char)rnd('a', 'b'));
     return s;
 }
 
-static void test_str_lazy(int iters) {
+static void test_str_lazy(int iters){
     G_block = "lazy strings (order in prod + searches)";
     using Tree = lazyseg<Str, UnitTag>;
     for (int it = 0; it < iters; ++it) {
@@ -333,27 +331,27 @@ static void test_str_lazy(int iters) {
             if (type == 0) {
                 if (l == r) continue;
                 t.apply(l, r, UnitTag{});     // no-op tag: exercises pushes only
-            } else if (type == 1) {
+            } else if (type == 1){
                 std::string exp;
                 for (int i = l; i < r; ++i) exp += b[i].s;
                 check(t.prod(l, r).s == exp, "prod order");
-            } else if (type == 2) {
+            } else if (type == 2){
                 if (l == n) continue;
                 Str x{rnd_str(3)};
                 t.set(l, x); b[l] = x;
-            } else if (type == 3) {
+            } else if (type == 3){
                 if (l == n) continue;
                 check(t.get(l).s == b[l].s, "get");
-            } else if (type == 4) {
+            } else if (type == 4){
                 std::string T = rnd_str(4);
-                auto f = [&](Str x) { return x.s <= T; };
+                auto f = [&](Str x){ return x.s <= T; };
                 check(t.max_right(l, f) == brute_max_right(b, l, f), "max_right order");
             } else {
                 // min_left grows the range on the LEFT, so use a predicate that is
                 // monotone under prepending: rev(s) <= rev(T).
                 std::string T = rnd_str(4);
                 std::string revT(T.rbegin(), T.rend());
-                auto f = [&](Str x) {
+                auto f = [&](Str x){
                     std::string rs(x.s.rbegin(), x.s.rend());
                     return rs <= revT;
                 };
@@ -367,7 +365,7 @@ static void test_str_lazy(int iters) {
     std::printf("  %s: OK (%d iters)\n", G_block, iters);
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     int base = 300;

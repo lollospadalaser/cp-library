@@ -13,9 +13,9 @@ template<int P> struct poly : vector<mint<P>>{
 	using base = vector<T>;
 	using base::base;
 	poly(const base &v) : base(v){}
-	int n() const { return sz(*this); }
-	poly modxk(int k) const { return poly(this->begin(), this->begin() + min(n(), k)); }
-	poly trim() const {
+	int n() const{ return sz(*this); }
+	poly modxk(int k) const{ return poly(this->begin(), this->begin() + min(n(), k)); }
+	poly trim() const{
 		poly r = *this;
 		while(!r.empty() && r.back() == 0)
 			r.pop_back();

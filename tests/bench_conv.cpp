@@ -14,7 +14,7 @@ using namespace std;
 using Clock = chrono::steady_clock;
 static volatile long long SINK = 0;
 
-static double ms_best3(const function<void()> &f) {
+static double ms_best3(const function<void()> &f){
     double best = 1e30;
     for (int r = 0; r < 3; r++) {
         auto t0 = Clock::now();
@@ -28,17 +28,17 @@ static double ms_best3(const function<void()> &f) {
 // ---- reference: radix-2 Cooley-Tukey with bit reversal and one precomputed twiddle table ----
 namespace ref {
 const u32 MOD = 998244353, G = 3;
-inline u32 mul(u32 a, u32 b) { return u32(u64(a) * b % MOD); }
-inline u32 pw(u32 a, u64 e) { u64 r = 1, b = a; while (e) { if (e & 1) r = r * b % MOD; b = b * b % MOD, e >>= 1; } return u32(r); }
+inline u32 mul(u32 a, u32 b){ return u32(u64(a) * b % MOD); }
+inline u32 pw(u32 a, u64 e){ u64 r = 1, b = a; while (e){ if (e & 1) r = r * b % MOD; b = b * b % MOD, e >>= 1; } return u32(r); }
 static vector<u32> roots;
 static int roots_n = 0;
-static void build(int n) {
+static void build(int n){
     if (roots_n == n) return;
     roots_n = n, roots.assign(n, 1);
     u32 w = pw(G, (MOD - 1) / n);
     for (int i = 1; i < n; i++) roots[i] = mul(roots[i - 1], w);
 }
-static void ntt(vector<u32> &a, bool inv) {
+static void ntt(vector<u32> &a, bool inv){
     int n = int(a.size());
     build(n);
     for (int i = 1, j = 0; i < n; i++) {
@@ -65,7 +65,7 @@ static void ntt(vector<u32> &a, bool inv) {
         for (u32 &x : a) x = mul(x, ninv);
     }
 }
-static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b) {
+static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b){
     int n = int(a.size()), m = int(b.size()), z = 1;
     while (z < n + m - 1) z <<= 1;
     vector<u32> fa(z), fb(z);
@@ -83,7 +83,7 @@ static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b) {
 #define CORE_NAME "radix-2, short"
 #endif
 
-int main() {
+int main(){
     mt19937_64 rng(20261028ULL);
     printf("convolution modulo 998244353, two arrays of length n, best of 3\n");
     printf("  %8s %14s %14s %8s   %8s %10s\n", "n", CORE_NAME, "radix-2 + table", "speedup", "naive ms", "same out?");

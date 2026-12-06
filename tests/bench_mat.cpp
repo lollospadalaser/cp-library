@@ -17,8 +17,8 @@ struct VecMat {
     int n;
     std::vector<Z> a;
 
-    VecMat(int n) : n(n), a(n * n) {}
-    static VecMat mul(const VecMat &x, const VecMat &y) {
+    VecMat(int n) : n(n), a(n * n){}
+    static VecMat mul(const VecMat &x, const VecMat &y){
         VecMat c(x.n);
         for (int i = 0; i < x.n; i++)
             for (int k = 0; k < x.n; k++) {
@@ -27,7 +27,7 @@ struct VecMat {
             }
         return c;
     }
-    static void mul_into(VecMat &c, const VecMat &x, const VecMat &y) {
+    static void mul_into(VecMat &c, const VecMat &x, const VecMat &y){
         std::fill(c.a.begin(), c.a.end(), Z(0));
         for (int i = 0; i < x.n; i++)
             for (int k = 0; k < x.n; k++) {
@@ -38,9 +38,9 @@ struct VecMat {
 };
 
 static std::mt19937_64 RNG(20261019ULL);
-static Z rv() { return Z(RNG() % 1000000007ULL); }
+static Z rv(){ return Z(RNG() % 1000000007ULL); }
 
-template <int N> static double fixed_ns(long long it) {
+template <int N> static double fixed_ns(long long it){
     mat<N> x, y;
     for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) x[i][j] = rv(), y[i][j] = rv();
     double best = 1e30;
@@ -54,7 +54,7 @@ template <int N> static double fixed_ns(long long it) {
     return best;
 }
 
-static double vec_ns(long long it, int n, bool reuse) {
+static double vec_ns(long long it, int n, bool reuse){
     VecMat x(n), y(n), c(n);
     for (int i = 0; i < n * n; i++) x.a[i] = rv(), y.a[i] = rv();
     double best = 1e30;
@@ -69,7 +69,7 @@ static double vec_ns(long long it, int n, bool reuse) {
     return best;
 }
 
-int main() {
+int main(){
     std::printf("element mint<1e9+7>, best of 5 rounds, ns per matrix multiply\n");
     std::printf("  %-6s %14s %16s %16s\n", "N", "mat<N> (lib)", "vector+alloc", "vector reused");
     const int ns[] = {2, 3, 4, 8, 16};
@@ -95,7 +95,7 @@ int main() {
             for (int i = 0; i < 200000; i++) SINK = x.pow(1000000000000000000LL)[0][1].val();
             auto t1 = Clock::now();
             us = (double)std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count() / 200000.0 / 1000.0;
-        } else if (n == 3) {
+        } else if (n == 3){
             mat<3> x; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) x[i][j] = rv();
             auto t0 = Clock::now();
             for (int i = 0; i < 100000; i++) SINK = x.pow(1000000000000000000LL)[0][1].val();

@@ -25,7 +25,7 @@ struct mat {
 		for(int i = 0; i < N; i++) r.a[i][i] = 1;
 		return r;
 	}
-	constexpr mat operator*(const mat &o) const {
+	constexpr mat operator*(const mat &o) const{
 		mat c;
 		for(int i = 0; i < N; i++)
 			for(int k = 0; k < N; k++){
@@ -34,25 +34,23 @@ struct mat {
 			}
 		return c;
 	}
-	constexpr mat &operator*=(const mat &o){
-		return *this = *this * o;
-	}
-	constexpr mat operator+(const mat &o) const {                          // optional
+	constexpr mat &operator*=(const mat &o){ return *this = *this * o; }
+	constexpr mat operator+(const mat &o) const{                          // optional
 		mat c;
 		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[i][j] + o.a[i][j];
 		return c;
 	}
-	constexpr mat operator-(const mat &o) const {                          // optional
+	constexpr mat operator-(const mat &o) const{                          // optional
 		mat c;
 		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[i][j] - o.a[i][j];
 		return c;
 	}
-	constexpr mat tran() const {                                           // optional
+	constexpr mat tran() const{                                           // optional
 		mat c;
 		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[j][i];
 		return c;
 	}
-	constexpr mat pow(long long e) const {
+	constexpr mat pow(long long e) const{
 		if(e < 0) abort();
 		mat r = id(), b = *this;
 		while(e){

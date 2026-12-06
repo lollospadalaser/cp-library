@@ -8,7 +8,7 @@
 
 using ll = long long;
 // a legal start computed from the edge list: an end vertex, else any vertex with an edge
-static int pickStart(int n, const vector<array<int, 2>> &es, bool dir) {
+static int pickStart(int n, const vector<array<int, 2>> &es, bool dir){
     vector<int> bal(n, 0), has(n, 0);
     for (auto &e : es) { has[e[0]] = has[e[1]] = 1; if (dir) bal[e[0]]++, bal[e[1]]--; else bal[e[0]]++, bal[e[1]]++; }
     for (int v = 0; v < n; v++) if (dir ? bal[v] > 0 : (bal[v] & 1)) return v;
@@ -28,10 +28,10 @@ static int pickStart(int n, const vector<array<int, 2>> &es, bool dir) {
 #endif
 
 // existence: at most two trail ends, and every vertex with an edge in ONE component
-static bool existsTextbook(int n, const vector<array<int, 2>> &es, bool dir) {
+static bool existsTextbook(int n, const vector<array<int, 2>> &es, bool dir){
     vector<int> bal(n, 0), par(n), tou(n, 0);
     iota(par.begin(), par.end(), 0);
-    function<int(int)> f = [&](int x) { return par[x] == x ? x : par[x] = f(par[x]); };
+    function<int(int)> f = [&](int x){ return par[x] == x ? x : par[x] = f(par[x]); };
     for (auto &e : es) {
         int u = e[0], v = e[1];
         tou[u] = tou[v] = 1;
@@ -48,7 +48,7 @@ static bool existsTextbook(int n, const vector<array<int, 2>> &es, bool dir) {
     return ends <= 2;
 }
 // is `t` a walk over distinct ids, using each exactly once?
-static bool isTrail(int n, const vector<array<int, 2>> &es, bool dir, const vector<int> &t, bool full = true) {
+static bool isTrail(int n, const vector<array<int, 2>> &es, bool dir, const vector<int> &t, bool full = true){
     int m = es.size();
     if (full && (int)t.size() != m) return false;
     vector<char> seen(m, 0);
@@ -70,7 +70,7 @@ static bool isTrail(int n, const vector<array<int, 2>> &es, bool dir, const vect
     return false;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? atoi(argv[1]) : 1;
     mt19937 rng(987654321);
     ll cases = 0, checks = 0, bad = 0, withTrail = 0, multiComp = 0;

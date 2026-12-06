@@ -18,8 +18,8 @@ struct poly3 : vector<int>{
 	int m;
 	explicit poly3(int mod) : m(mod){}
 	poly3(const vector<int> &v, int mod) : vector<int>(v), m(mod){}
-	int n() const { return sz(*this); }
-	poly3 modxk(int k) const { return poly3(vector<int>(begin(), begin() + min(n(), k)), m); }
+	int n() const{ return sz(*this); }
+	poly3 modxk(int k) const{ return poly3(vector<int>(begin(), begin() + min(n(), k)), m); }
 	poly3 trim() const{
 		poly3 r = *this;
 		while(!r.empty() && r.back() == 0)

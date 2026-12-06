@@ -10,30 +10,30 @@
 
 using ll = long long;
 static mt19937_64 rng(4242);
-static double now() { return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count(); }
+static double now(){ return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count(); }
 
 struct G { int n, s, t; vector<array<ll, 3>> es; };
 
-static G random_sparse(int n, int m) { G g{n, 0, n - 1};
+static G random_sparse(int n, int m){ G g{n, 0, n - 1};
     for (int i = 0; i < m; i++) { int u = rng() % n, v = rng() % n; if (u != v) g.es.push_back({u, v, 1 + (ll)(rng() % 1000000000)}); } return g; }
-static G unit_bip(int L, int R, int m) { G g{L + R + 2, L + R, L + R + 1};
+static G unit_bip(int L, int R, int m){ G g{L + R + 2, L + R, L + R + 1};
     for (int i = 0; i < L; i++) g.es.push_back({g.s, i, 1});
     for (int j = 0; j < R; j++) g.es.push_back({L + j, g.t, 1});
     for (int k = 0; k < m; k++) g.es.push_back({ll(rng() % L), ll(L) + ll(rng() % R), 1}); return g; }
-static G dense(int n) { G g{n, 0, n - 1};
+static G dense(int n){ G g{n, 0, n - 1};
     for (int u = 0; u < n; u++) for (int v = 0; v < n; v++) if (u != v) g.es.push_back({u, v, 1 + (ll)(rng() % 1000000000)}); return g; }
-static G layered(int layers, int w) { G g{layers * w + 2, layers * w, layers * w + 1};
+static G layered(int layers, int w){ G g{layers * w + 2, layers * w, layers * w + 1};
     for (int i = 0; i < w; i++) g.es.push_back({g.s, i, 1000000000});                       // super source
     for (int i = 0; i < w; i++) g.es.push_back({(ll)(layers - 1) * w + i, g.t, 1000000000}); // super sink
     for (int l = 0; l + 1 < layers; l++) for (int i = 0; i < w; i++) for (int k = 0; k < 3; k++)
         g.es.push_back({l * w + i, (l + 1) * w + (ll)(rng() % w), 1 + (ll)(rng() % 1000000000)});
     return g; }
-static G chain_adv(int n) { G g{n, 0, n - 1};        // wide chain + cheap shortcuts = scaling bait
+static G chain_adv(int n){ G g{n, 0, n - 1};        // wide chain + cheap shortcuts = scaling bait
     for (int i = 0; i + 1 < n; i++) g.es.push_back({i, i + 1, 1000000000});
     for (int i = 0; i + 1 < n; i++) g.es.push_back({i, i + 1 + (ll)(rng() % (n - i - 1)), 1 + (ll)(rng() % 1000)});
     return g; }
 
-static void run(const char *name, const G &g, bool scale, int reps, ll &f, double &best) {
+static void run(const char *name, const G &g, bool scale, int reps, ll &f, double &best){
     best = 1e18;
     for (int r = 0; r < reps; r++) {
         dinic d(g.n);
@@ -42,7 +42,7 @@ static void run(const char *name, const G &g, bool scale, int reps, ll &f, doubl
     }
 }
 
-static void cmp(const char *name, const G &g, int reps, bool doPlain = true) {
+static void cmp(const char *name, const G &g, int reps, bool doPlain = true){
     ll fp = 0, fs = 0; double bp = 1e18, bs = 1e18;
     for (int r = 0; r < reps; r++) {                     // interleave, so thermal drift hits both
         if (doPlain) { ll f; double t; run(name, g, false, 1, f, t); fp = f; bp = min(bp, t); }
@@ -56,7 +56,7 @@ static void cmp(const char *name, const G &g, int reps, bool doPlain = true) {
     fflush(stdout);
 }
 
-int main() {
+int main(){
     G r = random_sparse(100000, 1000000); cmp("random sparse 1e5/1e6", r, 5);
     G b = unit_bip(100000, 100000, 200000); cmp("unit bip 1e5+1e5/2e5", b, 5);
     G d = dense(1500); cmp("dense n=1500", d, 3);

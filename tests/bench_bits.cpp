@@ -14,7 +14,7 @@
 using Clock = std::chrono::steady_clock;
 static volatile long long SINK = 0;
 
-static double ms_best3(const std::function<void()> &f) {
+static double ms_best3(const std::function<void()> &f){
     double best = 1e30;
     for (int r = 0; r < 3; r++) {
         auto t0 = Clock::now();
@@ -25,7 +25,7 @@ static double ms_best3(const std::function<void()> &f) {
     return best;
 }
 
-static int lcs_plain(const std::string &a, const std::string &b) {
+static int lcs_plain(const std::string &a, const std::string &b){
     int n = a.size(), m = b.size();
     std::vector<int> nxt(m + 1, 0), cur(m + 1, 0);
     for (int i = n - 1; i >= 0; i--) {
@@ -37,7 +37,7 @@ static int lcs_plain(const std::string &a, const std::string &b) {
     return nxt[0];
 }
 
-template <int N> static int lcs_bits(const std::string &A, const std::string &B) {
+template <int N> static int lcs_bits(const std::string &A, const std::string &B){
     bits<N> match[26], S;
     for (int j = 0; j < (int)B.size(); j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
@@ -49,7 +49,7 @@ template <int N> static int lcs_bits(const std::string &A, const std::string &B)
     return S.count();
 }
 
-template <std::size_t N> static int lcs_stdbits(const std::string &A, const std::string &B) {
+template <std::size_t N> static int lcs_stdbits(const std::string &A, const std::string &B){
     std::bitset<N> match[26], S;
     for (int j = 0; j < (int)B.size(); j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
@@ -70,7 +70,7 @@ template <std::size_t N> static int lcs_stdbits(const std::string &A, const std:
 }
 
 // Addition form, operator API: needs the vector cut back to m bits after every step.
-template <int N> static int lcs_add(const std::string &A, const std::string &B) {
+template <int N> static int lcs_add(const std::string &A, const std::string &B){
     bits<N> match[26], V;
     int m = (int)B.size();
     V.set();
@@ -85,7 +85,7 @@ template <int N> static int lcs_add(const std::string &A, const std::string &B) 
 }
 
 // Same four operations fused into a single pass over the words.
-template <int N> static int lcs_fused(const std::string &A, const std::string &B) {
+template <int N> static int lcs_fused(const std::string &A, const std::string &B){
     constexpr int W = bits<N>::W;
     using ull = unsigned long long;
     bits<N> match[26], V;
@@ -112,7 +112,7 @@ template <int N> static int lcs_fused(const std::string &A, const std::string &B
     return m - V.count();
 }
 
-int main() {
+int main(){
     std::mt19937_64 RNG(20261021ULL);
     std::printf("bit-parallel LCS, alphabet 4, n = m, best of 3\n");
     std::printf("  %6s %11s %11s %11s %11s %12s\n", "n", "plain DP", "sub form", "add form", "fused loop", "std::bitset");
@@ -163,15 +163,15 @@ int main() {
                     if (RNG() % 3 == 0) A[k].set(i);
                     if (RNG() % 5 == 0) B[k].set(i);
                 }
-            auto per = [&](auto f) { return ms_best3([&] { for (int r = 0; r < R; r++) f(r); }) * 1e6 / R; };
+            auto per = [&](auto f){ return ms_best3([&] { for (int r = 0; r < R; r++) f(r); }) * 1e6 / R; };
             std::printf("  N=100000  and %5.1f  or %5.1f  xor %5.1f  not %5.1f  shl1 %5.1f  sub %5.1f  count %5.1f ns\n",
-                        per([&](int r) { SINK = (A[r & 7] & B[r & 7]).count(); }),
-                        per([&](int r) { SINK = (A[r & 7] | B[r & 7]).count(); }),
-                        per([&](int r) { SINK = (A[r & 7] ^ B[r & 7]).count(); }),
-                        per([&](int r) { SINK = (~A[r & 7]).count(); }),
-                        per([&](int r) { SINK = (A[r & 7] << 1).count(); }),
-                        per([&](int r) { SINK = (A[r & 7] - B[r & 7]).count(); }),
-                        per([&](int r) { SINK = A[r & 7].count(); }));
+                        per([&](int r){ SINK = (A[r & 7] & B[r & 7]).count(); }),
+                        per([&](int r){ SINK = (A[r & 7] | B[r & 7]).count(); }),
+                        per([&](int r){ SINK = (A[r & 7] ^ B[r & 7]).count(); }),
+                        per([&](int r){ SINK = (~A[r & 7]).count(); }),
+                        per([&](int r){ SINK = (A[r & 7] << 1).count(); }),
+                        per([&](int r){ SINK = (A[r & 7] - B[r & 7]).count(); }),
+                        per([&](int r){ SINK = A[r & 7].count(); }));
         } else {
             const int R = 200;
             static bits<1000000> A[4], B[4];
@@ -180,15 +180,15 @@ int main() {
                     if (RNG() % 3 == 0) A[k].set(i);
                     if (RNG() % 5 == 0) B[k].set(i);
                 }
-            auto per = [&](auto f) { return ms_best3([&] { for (int r = 0; r < R; r++) f(r); }) * 1e6 / R; };
+            auto per = [&](auto f){ return ms_best3([&] { for (int r = 0; r < R; r++) f(r); }) * 1e6 / R; };
             std::printf("  N=1e6     and %5.1f  or %5.1f  xor %5.1f  not %5.1f  shl1 %5.1f  sub %5.1f  count %5.1f ns\n",
-                        per([&](int r) { SINK = (A[r & 3] & B[r & 3]).count(); }),
-                        per([&](int r) { SINK = (A[r & 3] | B[r & 3]).count(); }),
-                        per([&](int r) { SINK = (A[r & 3] ^ B[r & 3]).count(); }),
-                        per([&](int r) { SINK = (~A[r & 3]).count(); }),
-                        per([&](int r) { SINK = (A[r & 3] << 1).count(); }),
-                        per([&](int r) { SINK = (A[r & 3] - B[r & 3]).count(); }),
-                        per([&](int r) { SINK = A[r & 3].count(); }));
+                        per([&](int r){ SINK = (A[r & 3] & B[r & 3]).count(); }),
+                        per([&](int r){ SINK = (A[r & 3] | B[r & 3]).count(); }),
+                        per([&](int r){ SINK = (A[r & 3] ^ B[r & 3]).count(); }),
+                        per([&](int r){ SINK = (~A[r & 3]).count(); }),
+                        per([&](int r){ SINK = (A[r & 3] << 1).count(); }),
+                        per([&](int r){ SINK = (A[r & 3] - B[r & 3]).count(); }),
+                        per([&](int r){ SINK = A[r & 3].count(); }));
         }
     }
 

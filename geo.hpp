@@ -14,32 +14,24 @@ using i128 = __int128_t;
 
 struct pt {
 	ll x = 0, y = 0;
-	pt operator+(const pt &o) const { return {x + o.x, y + o.y}; }
-	pt operator-(const pt &o) const { return {x - o.x, y - o.y}; }
-	pt operator*(ll k) const { return {x * k, y * k}; }                    // optional
-	bool operator==(const pt &o) const{
-		return x == o.x && y == o.y;
-	}
-	bool operator<(const pt &o) const{
-		return x != o.x ? x < o.x : y < o.y;
-	}
-	i128 dot(const pt &o) const{
-		return (i128)x * o.x + (i128)y * o.y;
-	}
+	pt operator+(const pt &o) const{ return {x + o.x, y + o.y}; }
+	pt operator-(const pt &o) const{ return {x - o.x, y - o.y}; }
+	pt operator*(ll k) const{ return {x * k, y * k}; }                    // optional
+	bool operator==(const pt &o) const{ return x == o.x && y == o.y; }
+	bool operator<(const pt &o) const{ return x != o.x ? x < o.x : y < o.y; }
+	i128 dot(const pt &o) const{ return (i128)x * o.x + (i128)y * o.y; }
 	i128 cross(const pt &o) const{  // signed area, |u||v|sin
 		return (i128)x * o.y - (i128)y * o.x;
 	}
 	i128 len2() const{                                  // squared distance to origin
 		return dot(*this);
 	}
-	pt rot90() const { return {-y, x}; }                                      // optional, rotates +90 deg
+	pt rot90() const{ return {-y, x}; }                                      // optional, rotates +90 deg
 };
 i128 dist2(const pt &a, const pt &b){               // optional
 	return (b - a).len2();
 }
-int sgn(i128 v){
-	return (v > 0) - (v < 0);
-}
+int sgn(i128 v){ return (v > 0) - (v < 0); }
 ll lgcd(ll a, ll b){                         // gcd on int64: hardware %, use it wherever you can
 	if(a < 0) a = -a;
 	if(b < 0) b = -b;
@@ -70,15 +62,11 @@ i128 igcd(i128 a, i128 b){                   // gcd on __int128: BINARY form, be
 }
 
 // +1: c is to the LEFT of a->b (ccw), -1: right, 0: collinear. The one primitive everything else uses.
-int orient(const pt &a, const pt &b, const pt &c){
-	return sgn((b - a).cross(c - a));
-}
+int orient(const pt &a, const pt &b, const pt &c){ return sgn((b - a).cross(c - a)); }
 
 // p on the CLOSED segment ab; a == b allowed. "on the line, and the angle apb is not acute" -- the bbox
 // test as one dot product instead of four comparisons.
-bool on_seg(const pt &a, const pt &b, const pt &p){
-	return (b - a).cross(p - a) == 0 && (a - p).dot(b - p) <= 0;
-}
+bool on_seg(const pt &a, const pt &b, const pt &p){ return (b - a).cross(p - a) == 0 && (a - p).dot(b - p) <= 0; }
 
 // 0: disjoint, 1: proper crossing, 2: touching / overlapping (an endpoint or a collinear chunk).
 // The four orientations are computed once; on_seg runs only when one of them is 0.
@@ -116,9 +104,7 @@ bool same_line(line l, line m){
 // optional: sign of the canonical expression a*x + b*y + c. Normalisation fixes the global sign, so this
 // is orient(p,q,X) or its NEGATIVE depending on the line -- it is the half-plane test, not "left of
 // p->q". Use orient(a,b,X) whenever you mean left/right of a directed line.
-int line_sgn(const line &l, const pt &p){
-	return sgn((i128)l.a * p.x + (i128)l.b * p.y + l.c);
-}
+int line_sgn(const line &l, const pt &p){ return sgn((i128)l.a * p.x + (i128)l.b * p.y + l.c); }
 
 struct qpt {                                        // exact point (x/d, y/d), d > 0, gcd(x,y,d) = 1
 	i128 x = 0, y = 0, d = 1;

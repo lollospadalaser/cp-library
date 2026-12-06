@@ -16,18 +16,18 @@ static std::mt19937_64 RNG(20261021ULL);
 static const char *G_what = "";
 static int G_n = -1, G_op = -1;
 
-static void fail(const std::string &msg) {
+static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s]: %s  (N=%d op=%d)\n", G_what, msg.c_str(), G_n, G_op);
     std::exit(1);
 }
-static void check(bool ok, const std::string &msg) { if (!ok) fail(msg); }
+static void check(bool ok, const std::string &msg){ if (!ok) fail(msg); }
 
-template <std::size_t M> static int ref_first(const std::bitset<M> &b) {
+template <std::size_t M> static int ref_first(const std::bitset<M> &b){
     for (std::size_t i = 0; i < M; i++) if (b[i]) return (int)i;
     return (int)M;
 }
 
-template <int N> static void ref_sub(const bits<N> &x, const bits<N> &y, bits<N> &out) {
+template <int N> static void ref_sub(const bits<N> &x, const bits<N> &y, bits<N> &out){
     std::vector<int> bx(N), by(N);
     for (int i = 0; i < N; i++) bx[i] = x[i], by[i] = y[i];
     int borrow = 0;
@@ -40,7 +40,7 @@ template <int N> static void ref_sub(const bits<N> &x, const bits<N> &y, bits<N>
     }
 }
 
-template <int N> static void ref_add(const bits<N> &x, const bits<N> &y, bits<N> &out) {
+template <int N> static void ref_add(const bits<N> &x, const bits<N> &y, bits<N> &out){
     std::vector<int> bx(N), by(N);
     for (int i = 0; i < N; i++) bx[i] = x[i], by[i] = y[i];
     int carry = 0;
@@ -52,7 +52,7 @@ template <int N> static void ref_add(const bits<N> &x, const bits<N> &y, bits<N>
     }
 }
 
-template <int N> static void block(const char *name, int ops) {
+template <int N> static void block(const char *name, int ops){
     using B = std::bitset<N>;
     bits<N> a, b;
     B ra, rb;
@@ -145,7 +145,7 @@ template <int N> static void block(const char *name, int ops) {
     std::printf("  %s: OK (%d iters)\n", name, ops);
 }
 
-static int lcs_plain(const std::string &a, const std::string &b) {
+static int lcs_plain(const std::string &a, const std::string &b){
     int n = a.size(), m = b.size();
     std::vector<int> nxt(m + 1, 0), cur(m + 1, 0);
     for (int i = n - 1; i >= 0; i--) {
@@ -157,7 +157,7 @@ static int lcs_plain(const std::string &a, const std::string &b) {
     return nxt[0];
 }
 
-template <int MAXN> static int lcs_bits(const std::string &A, const std::string &B) {
+template <int MAXN> static int lcs_bits(const std::string &A, const std::string &B){
     bits<MAXN> match[26], S;
     for (int j = 0; j < (int)B.size(); j++) match[B[j] - 'a'].set(j);
     for (char c : A) {
@@ -171,7 +171,7 @@ template <int MAXN> static int lcs_bits(const std::string &A, const std::string 
 
 // Same answer from the addition form: U = V & mask, V = (V + U) | (V - U), answer m - count(V).
 // V + U carries out of bit m-1, so the vector has to be cut back to m bits after every step.
-template <int MAXN> static int lcs_add(const std::string &A, const std::string &B) {
+template <int MAXN> static int lcs_add(const std::string &A, const std::string &B){
     bits<MAXN> match[26], V;
     int m = (int)B.size();
     V.set();
@@ -186,7 +186,7 @@ template <int MAXN> static int lcs_add(const std::string &A, const std::string &
 }
 
 // The same four operations fused into one pass over the words — 2.2x the operator version.
-template <int MAXN> static int lcs_fused(const std::string &A, const std::string &B) {
+template <int MAXN> static int lcs_fused(const std::string &A, const std::string &B){
     constexpr int W = bits<MAXN>::W;
     using ull = unsigned long long;
     bits<MAXN> match[26], V;
@@ -213,7 +213,7 @@ template <int MAXN> static int lcs_fused(const std::string &A, const std::string
     return m - V.count();
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     int ops = 200 * scale;

@@ -16,7 +16,7 @@
 using clk = std::chrono::steady_clock;
 static size_t sink = 0;
 
-template <class F> double best_ns(int reps, F f) {
+template <class F> double best_ns(int reps, F f){
     double best = 1e18;
     for (int r = 0; r < reps; r++) {
         auto t0 = clk::now();
@@ -30,21 +30,21 @@ template <class F> double best_ns(int reps, F f) {
 // ---------------- reference implementations (KACTL, special names) ----------------
 struct R {
     ll x = 0, y = 0;
-    R operator+(R b) const { return {x + b.x, y + b.y}; }
-    R operator-(R b) const { return {x - b.x, y - b.y}; }
-    R operator*(ll d) const { return {x * d, y * d}; }
-    R operator/(ll d) const { return {x / d, y / d}; }
-    bool operator<(R b) const { return x != b.x ? x < b.x : y < b.y; }
-    bool operator==(R b) const { return x == b.x && y == b.y; }
-    ll dot(R b) const { return x * b.x + y * b.y; }
-    ll cross(R b) const { return x * b.y - y * b.x; }
-    ll cross(R a, R b) const { return (a - *this).cross(b - *this); }   // KACTL: cross(a,b,c)
-    ll dist2() const { return x * x + y * y; }
-    double dist() const { return std::sqrt((double)dist2()); }
+    R operator+(R b) const{ return {x + b.x, y + b.y}; }
+    R operator-(R b) const{ return {x - b.x, y - b.y}; }
+    R operator*(ll d) const{ return {x * d, y * d}; }
+    R operator/(ll d) const{ return {x / d, y / d}; }
+    bool operator<(R b) const{ return x != b.x ? x < b.x : y < b.y; }
+    bool operator==(R b) const{ return x == b.x && y == b.y; }
+    ll dot(R b) const{ return x * b.x + y * b.y; }
+    ll cross(R b) const{ return x * b.y - y * b.x; }
+    ll cross(R a, R b) const{ return (a - *this).cross(b - *this); }   // KACTL: cross(a,b,c)
+    ll dist2() const{ return x * x + y * y; }
+    double dist() const{ return std::sqrt((double)dist2()); }
 };
 
 // KACTL ConvexHull.h — exactly their algorithm, macros expanded
-vector<R> kactl_convexHull(vector<R> pts) {
+vector<R> kactl_convexHull(vector<R> pts){
     if (pts.size() <= 1) return pts;
     sort(pts.begin(), pts.end());
     vector<R> h(pts.size() + 1);
@@ -58,15 +58,15 @@ vector<R> kactl_convexHull(vector<R> pts) {
 }
 
 // KACTL PolygonArea.h
-ll kactl_area2(vector<R> &v) {
+ll kactl_area2(vector<R> &v){
     ll a = v.back().cross(v[0]);
     for (size_t i = 0; i + 1 < v.size(); i++) a += v[i].cross(v[i + 1]);
     return a;
 }
 
 // KACTL OnSegment.h + InsidePolygon.h (strict=false: boundary counts as inside)
-bool kactl_onSeg(R s, R e, R p) { return p.cross(s, e) == 0 && (s - p).dot(e - p) <= 0; }
-bool kactl_inPoly(vector<R> &p, R a) {
+bool kactl_onSeg(R s, R e, R p){ return p.cross(s, e) == 0 && (s - p).dot(e - p) <= 0; }
+bool kactl_inPoly(vector<R> &p, R a){
     int cnt = 0, n = p.size();
     for (int i = 0; i < n; i++) {
         R q = p[(i + 1) % n];
@@ -77,9 +77,9 @@ bool kactl_inPoly(vector<R> &p, R a) {
 }
 
 // KACTL SegmentIntersection.h (returns the points; ll positions are truncated, as documented)
-vector<R> kactl_segInter(R a, R b, R c, R d) {
+vector<R> kactl_segInter(R a, R b, R c, R d){
     auto oa = c.cross(d, a), ob = c.cross(d, b), oc = a.cross(b, c), od = a.cross(b, d);
-    auto sgn = [](ll v) { return (v > 0) - (v < 0); };
+    auto sgn = [](ll v){ return (v > 0) - (v < 0); };
     if (sgn(oa) * sgn(ob) < 0 && sgn(oc) * sgn(od) < 0) return {(a * ob - b * oa) / (ob - oa)};
     set<R> s;
     if (kactl_onSeg(c, d, a)) s.insert(a);
@@ -94,26 +94,26 @@ vector<R> kactl_segInter(R a, R b, R c, R d) {
 // on_seg then compares it against eps, which is why the integer path can only detect an endpoint touch.
 struct BP {
     ll x = 0, y = 0;
-    static int sgn(ll v) { return (v > 0) - (v < 0); }
-    BP operator+(BP b) const { return {x + b.x, y + b.y}; }
-    BP operator-(BP b) const { return {x - b.x, y - b.y}; }
-    BP operator*(ll b) const { return {x * b, y * b}; }
-    BP operator/(ll b) const { return {x / b, y / b}; }
-    bool operator==(BP b) const { return x == b.x && y == b.y; }
-    ll dot(BP b) const { return x * b.x + y * b.y; }
-    ll cross(BP b) const { return x * b.y - y * b.x; }
-    ll len2() const { return x * x + y * y; }
-    ll len() const { return (ll)std::sqrt((double)len2()); }
-    ll dis_to_line(BP a, BP b) const { return (*this - a).cross(b - a); }
-    ll project_len(BP a, BP b) const { return (*this - a).dot(b - a); }
-    double dis_to_seg(BP a, BP b) const {
+    static int sgn(ll v){ return (v > 0) - (v < 0); }
+    BP operator+(BP b) const{ return {x + b.x, y + b.y}; }
+    BP operator-(BP b) const{ return {x - b.x, y - b.y}; }
+    BP operator*(ll b) const{ return {x * b, y * b}; }
+    BP operator/(ll b) const{ return {x / b, y / b}; }
+    bool operator==(BP b) const{ return x == b.x && y == b.y; }
+    ll dot(BP b) const{ return x * b.x + y * b.y; }
+    ll cross(BP b) const{ return x * b.y - y * b.x; }
+    ll len2() const{ return x * x + y * y; }
+    ll len() const{ return (ll)std::sqrt((double)len2()); }
+    ll dis_to_line(BP a, BP b) const{ return (*this - a).cross(b - a); }
+    ll project_len(BP a, BP b) const{ return (*this - a).dot(b - a); }
+    double dis_to_seg(BP a, BP b) const{
         if (project_len(a, b) <= 0) return (*this - a).len();
         if (project_len(b, a) <= 0) return (*this - b).len();
         return std::fabs((double)dis_to_line(a, b));
     }
-    bool on_seg(BP a, BP b) const { return dis_to_seg(a, b) <= 1e-9; }
+    bool on_seg(BP a, BP b) const{ return dis_to_seg(a, b) <= 1e-9; }
 };
-int boboge_checkcapSegSeg(BP a, BP b, BP c, BP d) {
+int boboge_checkcapSegSeg(BP a, BP b, BP c, BP d){
     auto s1 = a == b ? 0 : BP::sgn(c.dis_to_line(a, b));
     auto s2 = a == b ? 0 : BP::sgn(d.dis_to_line(a, b));
     auto s3 = c == d ? 0 : BP::sgn(a.dis_to_line(c, d));
@@ -125,7 +125,7 @@ int boboge_checkcapSegSeg(BP a, BP b, BP c, BP d) {
     if (b.on_seg(c, d)) return 2;
     return 0;
 }
-int boboge_checkinPoly(BP a, const vector<BP> &poly) {
+int boboge_checkinPoly(BP a, const vector<BP> &poly){
     int cnt = 0, n = poly.size();
     for (int i = 0; i < n; i++) {
         BP p = poly[i], q = poly[(i + 1) % n];
@@ -136,9 +136,9 @@ int boboge_checkinPoly(BP a, const vector<BP> &poly) {
     return cnt == 0 ? 0 : 1;
 }
 
-int main() {
+int main(){
     std::mt19937_64 rng(2026);
-    auto rnd = [&](ll lo, ll hi) { return (ll)(rng() % (unsigned long long)(hi - lo + 1)) + lo; };
+    auto rnd = [&](ll lo, ll hi){ return (ll)(rng() % (unsigned long long)(hi - lo + 1)) + lo; };
     const ll C = 1000000000;
 
     // ---- 1. segment intersection: 2e6 pairs, mine vs Boboge vs KACTL
@@ -259,7 +259,7 @@ int main() {
     });
     double t_pa = best_ns(20, [&] {
         pv2 = pv;
-        sort(pv2.begin(), pv2.end(), [](const pt &a, const pt &b) {
+        sort(pv2.begin(), pv2.end(), [](const pt &a, const pt &b){
             return atan2((double)a.y, (double)a.x) < atan2((double)b.y, (double)b.x);
         });
         return (size_t)pv2.size() + (size_t)pv2[0].x;

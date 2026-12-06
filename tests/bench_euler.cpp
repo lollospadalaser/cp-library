@@ -6,7 +6,7 @@
 #include <random>
 
 // ---- KACTL content/graph/EulerWalk.h, verbatim (its types happen to match macros.hpp)
-vi eulerWalk(vector<vector<pi>> &gr, int nedges, int src = 0) {
+vi eulerWalk(vector<vector<pi>> &gr, int nedges, int src = 0){
     int n = sz(gr);
     vi D(n), its(n), eu(nedges), ret, s = {src};
     D[src]++;
@@ -20,13 +20,13 @@ vi eulerWalk(vector<vector<pi>> &gr, int nedges, int src = 0) {
     return {ret.rbegin(), ret.rend()};
 }
 
-static double now() { return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count(); }
+static double now(){ return chrono::duration<double>(chrono::steady_clock::now().time_since_epoch()).count(); }
 static mt19937 rng(2024);
 
 struct G { int n; vpi es; };
 
 // union of random cycles: every degree even, so a circuit exists
-static G cycles(int n, int m) {
+static G cycles(int n, int m){
     G g{n, {}};
     while (sz(g.es) < m) {
         int len = 2 + rng() % 12, v = rng() % n, first = v;
@@ -36,12 +36,12 @@ static G cycles(int n, int m) {
     g.es.resize(m + m % 2);
     return g;
 }
-static G path(int n) { G g{n, {}}; for (int i = 0; i + 1 < n; i++) g.es.pb({i, i + 1}); return g; }
-static G triangles(int cnt) { G g{3 * cnt, {}};
+static G path(int n){ G g{n, {}}; for (int i = 0; i + 1 < n; i++) g.es.pb({i, i + 1}); return g; }
+static G triangles(int cnt){ G g{3 * cnt, {}};
     for (int t = 0; t < cnt; t++) { int b = 3 * t; g.es.pb({b, b + 1}), g.es.pb({b + 1, b + 2}), g.es.pb({b + 2, b}); }
     return g; }
 
-static int pick(const G &g) {                   // a legal start: an end if the trail is open
+static int pick(const G &g){                   // a legal start: an end if the trail is open
     vi bal(g.n, 0);
     for (auto &e : g.es) bal[e.first]++, bal[e.second]++;
     rep(v, g.n) if (bal[v] & 1) return v;
@@ -49,7 +49,7 @@ static int pick(const G &g) {                   // a legal start: an end if the 
     return 0;
 }
 
-static void run(const char *name, const G &g, bool withKACTL = true) {
+static void run(const char *name, const G &g, bool withKACTL = true){
     euler E(g.n, false);
     for (auto &e : g.es) E.addEdge(e.first, e.second);
     double t0 = now();
@@ -70,7 +70,7 @@ static void run(const char *name, const G &g, bool withKACTL = true) {
     fflush(stdout);
 }
 
-int main() {
+int main(){
     run("cycle multigraph 1e5/1e6", cycles(100000, 1000000));
     run("cycle multigraph 1e5/5e5", cycles(100000, 500000));
     run("path 1e6", path(1000000));

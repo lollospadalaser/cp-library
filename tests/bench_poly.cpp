@@ -14,7 +14,7 @@ using Clock = chrono::steady_clock;
 using Z = mint<998244353>;
 static volatile long long SINK = 0;
 
-static double ms_best3(const function<void()> &f) {
+static double ms_best3(const function<void()> &f){
     double best = 1e30;
     for (int r = 0; r < 3; r++) {
         auto t0 = Clock::now();
@@ -25,7 +25,7 @@ static double ms_best3(const function<void()> &f) {
     return best;
 }
 
-int main() {
+int main(){
     mt19937_64 rng(20261029ULL);
     printf("polynomial operations, mod 998244353, best of 3\n");
     printf("  %10s %10s %10s %10s\n", "n", "inv ms", "sqrt ms", "pow(1e18) ms");
@@ -56,7 +56,7 @@ int main() {
         vector<vector<Z>> M(d, vector<Z>(d));
         for (int i = 0; i + 1 < d; i++) M[i][i + 1] = Z(1);
         for (int i = 0; i < d; i++) M[d - 1][i] = -q[d - i];
-        auto mul = [&](const vector<vector<Z>> &A, const vector<vector<Z>> &B) {
+        auto mul = [&](const vector<vector<Z>> &A, const vector<vector<Z>> &B){
             vector<vector<Z>> C(d, vector<Z>(d));
             for (int i = 0; i < d; i++)
                 for (int k = 0; k < d; k++) {

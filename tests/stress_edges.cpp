@@ -15,32 +15,32 @@ static std::mt19937_64 RNG(20261029ULL);
 
 static const char *G_what = "";
 static int G_n = -1, G_l = -1, G_r = -1;
-static void fail(const std::string &msg) {
+static void fail(const std::string &msg){
     std::fprintf(stderr, "FAIL [%s]: %s   (n=%d l=%d r=%d)\n", G_what, msg.c_str(), G_n, G_l, G_r);
     std::exit(1);
 }
-static void check(bool ok, const std::string &msg) { if (!ok) fail(msg); }
+static void check(bool ok, const std::string &msg){ if (!ok) fail(msg); }
 
 struct Sum {
     long long s = 0;
-    static Sum e() { return {}; }
-    Sum operator+(const Sum &o) const { return {s + o.s}; }
+    static Sum e(){ return {}; }
+    Sum operator+(const Sum &o) const{ return {s + o.s}; }
 };
 struct Add {
     long long a = 0;
-    static Add id() { return {}; }
-    static Add compose(const Add &f, const Add &g) { return {f.a + g.a}; }
+    static Add id(){ return {}; }
+    static Add compose(const Add &f, const Add &g){ return {f.a + g.a}; }
 };
 struct SumL {
     long long s = 0;
-    static SumL e() { return {}; }
-    SumL operator+(const SumL &o) const { return {s + o.s}; }
-    static SumL map(const Add &f, const SumL &x, int l, int r) { return {x.s + f.a * (r - l)}; }
+    static SumL e(){ return {}; }
+    SumL operator+(const SumL &o) const{ return {s + o.s}; }
+    static SumL map(const Add &f, const SumL &x, int l, int r){ return {x.s + f.a * (r - l)}; }
 };
 
-static int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+static int clamp(int v, int lo, int hi){ return v < lo ? lo : (v > hi ? hi : v); }
 
-static long long brute_sum(const std::vector<long long> &v, int l, int r) {
+static long long brute_sum(const std::vector<long long> &v, int l, int r){
     int n = (int)v.size();
     l = clamp(l, 0, n), r = clamp(r, 0, n);
     long long s = 0;
@@ -48,7 +48,7 @@ static long long brute_sum(const std::vector<long long> &v, int l, int r) {
     return s;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     long long checked = 0;
@@ -95,8 +95,8 @@ int main(int argc, char **argv) {
         for (int l = lo; l <= hi; l++) {
             G_l = l;
             for (long long T = 0; T <= 45; T += 3) {
-                auto f = [&](Sum x) { return x.s <= T; };
-                auto fl = [&](SumL x) { return x.s <= T; };
+                auto f = [&](Sum x){ return x.s <= T; };
+                auto fl = [&](SumL x){ return x.s <= T; };
                 int start = clamp(l, 0, n), want = start;
                 while (want < n && brute_sum(v, start, want + 1) <= T) want++;
                 check(st.max_right(l, f) == want, "seg max_right");
@@ -109,8 +109,8 @@ int main(int argc, char **argv) {
         for (int r = lo; r <= hi; r++) {
             G_r = r;
             for (long long T = 0; T <= 45; T += 3) {
-                auto f = [&](Sum x) { return x.s <= T; };
-                auto fl = [&](SumL x) { return x.s <= T; };
+                auto f = [&](Sum x){ return x.s <= T; };
+                auto fl = [&](SumL x){ return x.s <= T; };
                 int end = clamp(r, 0, n), want = end;
                 while (want > 0 && brute_sum(v, want - 1, end) <= T) want--;
                 check(st.min_left(r, f) == want, "seg min_left");

@@ -14,7 +14,7 @@ using Clock = std::chrono::steady_clock;
 static std::mt19937_64 RNG(20261018ULL);
 static volatile unsigned long long SINK = 0;
 
-static double ns_per(std::function<void()> f, long long n) {
+static double ns_per(std::function<void()> f, long long n){
     auto t0 = Clock::now();
     f();
     auto t1 = Clock::now();
@@ -24,14 +24,14 @@ static double ns_per(std::function<void()> f, long long n) {
 struct Raw64 {
     static inline u64 M = 1000000007;
     u64 x;
-    Raw64(u64 v = 0) : x(v % M) {}
-    static Raw64 mul(Raw64 a, Raw64 b) { return Raw64(a.x * b.x % M); }
+    Raw64(u64 v = 0) : x(v % M){}
+    static Raw64 mul(Raw64 a, Raw64 b){ return Raw64(a.x * b.x % M); }
 };
 
 struct Mont {
     static inline u32 P = 1000000007, P2 = 2 * 1000000007, MC = 0, RR = 0;
     u32 x;
-    static u32 exgcd(u32 a, u32 m) {
+    static u32 exgcd(u32 a, u32 m){
         long long x0 = 0, x1 = 1, b = m, c = a % m;
         while (c) {
             long long t = b / c, nb = c, nc = b - t * c, nx = x0 - t * x1;
@@ -39,21 +39,21 @@ struct Mont {
         }
         return (u32)((x0 % m + m) % m);
     }
-    static void set_mod(u32 m) {
+    static void set_mod(u32 m){
         P = m, P2 = 2 * m;
         MC = (u32)((u64(m) * exgcd((u32)((u64(1) << 32) % m), m) - 1) / m);
         u64 r = (u64(1) << 32) % m;
         RR = (u32)(r * r % m);
     }
-    static u32 mult(u32 a, u32 b) {
+    static u32 mult(u32 a, u32 b){
         u64 t = (u64)a * b;
         u64 k = (u32)t * (u64)MC;
         return (u32)((t + k * P) >> 32);
     }
-    static Mont mul(Mont a, Mont b) { Mont r; r.x = mult(a.x, b.x); return r; }
+    static Mont mul(Mont a, Mont b){ Mont r; r.x = mult(a.x, b.x); return r; }
 };
 
-int main() {
+int main(){
     const long long N = 20000000;
     const long long NI = 1000000;
     const u32 M = 1000000007;

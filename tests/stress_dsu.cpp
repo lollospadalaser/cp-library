@@ -10,24 +10,24 @@
 static std::mt19937_64 RNG(20261206);
 static long long CHECKS = 0;
 
-[[noreturn]] static void fail(const char *what, int a = -1, int b = -1) {
+[[noreturn]] static void fail(const char *what, int a = -1, int b = -1){
     std::printf("  FAIL [%s] a=%d b=%d\n", what, a, b);
     std::exit(1);
 }
-static void check(bool ok, const char *what, int a = -1, int b = -1) {
+static void check(bool ok, const char *what, int a = -1, int b = -1){
     CHECKS++;
     if (!ok) fail(what, a, b);
 }
 
 // brute force: label[i] is the component of i; merging recolours the smaller-labelled side
-static void bf_merge(std::vector<int> &label, int a, int b) {
+static void bf_merge(std::vector<int> &label, int a, int b){
     int ca = label[a], cb = label[b];
     if (ca == cb) return;
     for (auto &x : label)
         if (x == cb) x = ca;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     const int scale = argc > 1 ? std::atoi(argv[1]) : 1;
 
     // (1) random sequences vs the brute-force table

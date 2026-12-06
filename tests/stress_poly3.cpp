@@ -20,7 +20,7 @@ static const char *G_what = "";
 static int G_n = -1, G_m = -1;
 static int G_checks = 0;
 
-static void check(bool ok, const std::string &msg) {
+static void check(bool ok, const std::string &msg){
     G_checks++;
     if (!ok) {
         std::fprintf(stderr, "FAIL [%s] %s (n=%d mod=%d)\n", G_what, msg.c_str(), G_n, G_m);
@@ -29,7 +29,7 @@ static void check(bool ok, const std::string &msg) {
 }
 
 // naive truncated product, all arithmetic reduced: the reference for every identity below
-static std::vector<int> nmul(const std::vector<int> &a, const std::vector<int> &b, int cap, int m) {
+static std::vector<int> nmul(const std::vector<int> &a, const std::vector<int> &b, int cap, int m){
     std::vector<int> r(std::min<size_t>(a.size() + b.size() - 1, std::max(cap, 0)), 0);
     for (size_t i = 0; i < a.size(); i++)
         for (size_t j = 0; j < b.size() && i + j < r.size(); j++)
@@ -37,13 +37,13 @@ static std::vector<int> nmul(const std::vector<int> &a, const std::vector<int> &
     return r;
 }
 
-static std::vector<int> rnd(int len, int m) {
+static std::vector<int> rnd(int len, int m){
     std::vector<int> a(len);
     for (int &x : a) x = int(RNG() % m);
     return a;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? std::atoi(argv[1]) : 1;
     if (scale < 1) scale = 1;
     std::vector<int> sizes = {1, 2, 3, 7, 8, 16, 63, 100, 255, 1000};

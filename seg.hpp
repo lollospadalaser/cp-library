@@ -15,24 +15,24 @@ struct segtree {
     int n, size; vector<Info> t;   // n = logical size; size = 2^ceil(log2 n); leaves at [size, size+n)
     // t has 2*size entries: t[0] unused, t[1] = root, t[size + i] = a[i], padding leaves = e().
 
-    segtree(int n) : n(n) {                                          // optional
+    segtree(int n) : n(n){                                          // optional
         size = 1; while (size < n) size <<= 1;
         t.assign(2 * size, Info::e());
     }
-    segtree(const vector<Info>& a) : segtree(a.size()) {
+    segtree(const vector<Info>& a) : segtree(a.size()){
         for (int i = 0; i < n; i++) t[size + i] = a[i];
         for (int i = size - 1; i >= 1; i--) t[i] = t[i << 1] + t[i << 1 | 1];
     }
-    void set(int p, const Info& x) {                                 // optional
+    void set(int p, const Info& x){                                 // optional
         if (unsigned(p) >= unsigned(n)) abort();
         t[p += size] = x;
         for (p >>= 1; p; p >>= 1) t[p] = t[p << 1] + t[p << 1 | 1];
     }
-    Info get(int p) const {                                          // optional
+    Info get(int p) const{                                          // optional
         if (unsigned(p) >= unsigned(n)) abort();
         return t[p + size];
     }
-    Info prod(int l, int r) const {                                  // [l, r)
+    Info prod(int l, int r) const{                                  // [l, r)
         l = max(l, 0), r = min(r, n);
         if (l >= r) return Info::e();
         Info a = Info::e(), b = Info::e();
@@ -42,9 +42,9 @@ struct segtree {
         }
         return a + b;
     }
-    Info all_prod() const { return t[1]; }                           // optional
+    Info all_prod() const{ return t[1]; }                           // optional
 
-    template <class F> int max_right(int l, F f) const {             // optional
+    template <class F> int max_right(int l, F f) const{             // optional
         if (l < 0) l = 0;
         if (l >= n) return n;
         Info sm = Info::e();
@@ -59,7 +59,7 @@ struct segtree {
         } while ((l & -l) != l);
         return n;
     }
-    template <class F> int min_left(int r, F f) const {              // optional
+    template <class F> int min_left(int r, F f) const{              // optional
         if (r > n) r = n;
         if (r <= 0) return 0;
         Info sm = Info::e();

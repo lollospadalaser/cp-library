@@ -12,7 +12,7 @@
 using ll = long long;
 
 // ---------- oracle 1: brute force over every s-t cut (independent of any flow algorithm)
-static ll bruteMinCut(int n, const vector<array<ll, 3>> &arcs, int s, int t) {
+static ll bruteMinCut(int n, const vector<array<ll, 3>> &arcs, int s, int t){
     ll best = LLONG_MAX;
     for (int mask = 0; mask < (1 << n); mask++) {
         if (!(mask >> s & 1) || (mask >> t & 1)) continue;
@@ -27,13 +27,13 @@ static ll bruteMinCut(int n, const vector<array<ll, 3>> &arcs, int s, int t) {
 struct EK {
     struct E { int to; ll c; };
     vector<E> es; vector<vector<int>> g;
-    EK(int n) : g(n) {}
-    void add(int u, int v, ll c, ll rc = 0) {
+    EK(int n) : g(n){}
+    void add(int u, int v, ll c, ll rc = 0){
         int i = es.size();
         g[u].push_back(i), es.push_back({v, c});
         g[v].push_back(i + 1), es.push_back({u, rc});
     }
-    ll calc(int s, int t) {
+    ll calc(int s, int t){
         ll tot = 0;
         for (;;) {
             vector<int> par(es.size() / 2 + 1, -1), pv(g.size(), -2), q{s};
@@ -53,7 +53,7 @@ struct EK {
 
 static mt19937_64 rng(20261117);
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv){
     int scale = argc > 1 ? atoi(argv[1]) : 1;
     long long cases = 0, checks = 0, bad = 0;
 
@@ -133,7 +133,7 @@ int main(int argc, char **argv) {
         int n = 2 + rng() % 59, m = rng() % 200 + 1, s = 0, t = n - 1;
         int shape = it % 4;
         dinic d(n); EK ek(n);
-        auto put = [&](int u, int v, ll c) { d.addEdge(u, v, c); ek.add(u, v, c); };
+        auto put = [&](int u, int v, ll c){ d.addEdge(u, v, c); ek.add(u, v, c); };
         for (int k = 0; k < m; k++) {
             int u, v;
             if (shape == 1) { u = rng() % n; v = rng() % n; if (u > v) swap(u, v); }       // DAG

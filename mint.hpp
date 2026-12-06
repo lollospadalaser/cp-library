@@ -21,9 +21,7 @@ struct mint {
 		x = u32(v < 0 ? v + P : v);
 	}
 
-	static constexpr int mod(){
-		return P;
-	}
+	static constexpr int mod(){ return P; }
 	constexpr int val() const{                                        // optional
 		return int(x);
 	}
@@ -33,7 +31,7 @@ struct mint {
 		return r;
 	}
 
-	constexpr mint pow(long long b) const {
+	constexpr mint pow(long long b) const{
 		bool neg = b < 0;
 		u64 e = neg ? u64(0) - u64(b) : u64(b);
 		mint a = neg ? inv() : *this, r = 1;
@@ -43,7 +41,7 @@ struct mint {
 		}
 		return r;
 	}
-	constexpr mint inv() const {
+	constexpr mint inv() const{
 		if constexpr (P == 1) return mint(0);
 		long long a = x, b = P, u = 1, v = 0;
 		while(b){
@@ -67,31 +65,15 @@ struct mint {
 		x = u32(u64(x) * r.x % P);
 		return *this;
 	}
-	constexpr mint &operator/=(const mint &r){
-		return *this *= r.inv();
-	}
-	constexpr mint operator-() const{
-		return x ? mint(P - x) : mint(0);
-	}
+	constexpr mint &operator/=(const mint &r){ return *this *= r.inv(); }
+	constexpr mint operator-() const{ return x ? mint(P - x) : mint(0); }
 
-	friend constexpr mint operator+(mint a, const mint &b){
-		return a += b;
-	}
-	friend constexpr mint operator-(mint a, const mint &b){
-		return a -= b;
-	}
-	friend constexpr mint operator*(mint a, const mint &b){
-		return a *= b;
-	}
-	friend constexpr mint operator/(mint a, const mint &b){
-		return a /= b;
-	}
-	friend constexpr bool operator==(const mint &a, const mint &b){
-		return a.x == b.x;
-	}
-	friend constexpr bool operator!=(const mint &a, const mint &b){
-		return a.x != b.x;
-	}
+	friend constexpr mint operator+(mint a, const mint &b){ return a += b; }
+	friend constexpr mint operator-(mint a, const mint &b){ return a -= b; }
+	friend constexpr mint operator*(mint a, const mint &b){ return a *= b; }
+	friend constexpr mint operator/(mint a, const mint &b){ return a /= b; }
+	friend constexpr bool operator==(const mint &a, const mint &b){ return a.x == b.x; }
+	friend constexpr bool operator!=(const mint &a, const mint &b){ return a.x != b.x; }
 
 	friend istream &operator>>(istream &is, mint &a){  // optional
 		long long v;

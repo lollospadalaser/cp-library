@@ -11,23 +11,23 @@
 
 struct MaxInfo {                       // plain tree: max
     long long m = (long long)-4e18;
-    static MaxInfo e() { return {(long long)-4e18}; }
-    MaxInfo operator+(const MaxInfo& o) const { return {std::max(m, o.m)}; }
+    static MaxInfo e(){ return {(long long)-4e18}; }
+    MaxInfo operator+(const MaxInfo& o) const{ return {std::max(m, o.m)}; }
 };
 
 struct AddTag {                        // lazy tree: add tag
     long long a = 0;
-    static AddTag id() { return {}; }
-    static AddTag compose(const AddTag& f, const AddTag& g) { return {f.a + g.a}; }
+    static AddTag id(){ return {}; }
+    static AddTag compose(const AddTag& f, const AddTag& g){ return {f.a + g.a}; }
 };
 struct MaxInfoL {                      // lazy tree info: max, with add tag
     long long m = (long long)-4e18;
-    static MaxInfoL e() { return {(long long)-4e18}; }
-    MaxInfoL operator+(const MaxInfoL& o) const { return {std::max(m, o.m)}; }
-    static MaxInfoL map(const AddTag& f, const MaxInfoL& x, int, int) { return {x.m + f.a}; }
+    static MaxInfoL e(){ return {(long long)-4e18}; }
+    MaxInfoL operator+(const MaxInfoL& o) const{ return {std::max(m, o.m)}; }
+    static MaxInfoL map(const AddTag& f, const MaxInfoL& x, int, int){ return {x.m + f.a}; }
 };
 
-int main() {
+int main(){
     for (int cfg = 0; cfg < 2; ++cfg) {
         int N = cfg == 0 ? 200000 : 1000000;
         int Q = N;
@@ -45,7 +45,7 @@ int main() {
         std::vector<long long> v(N);
         for (auto& x : v) x = (long long)(rng() % 1000);
 
-        auto run_plain = [&]() {
+        auto run_plain = [&](){
             std::vector<MaxInfo> a(N);
             for (int i = 0; i < N; ++i) a[i] = MaxInfo{v[i]};
             segtree<MaxInfo> t(a);
@@ -56,7 +56,7 @@ int main() {
             }
             return sink;
         };
-        auto run_lazy = [&]() {
+        auto run_lazy = [&](){
             std::vector<MaxInfoL> a(N);
             for (int i = 0; i < N; ++i) a[i] = MaxInfoL{v[i]};
             lazyseg<MaxInfoL, AddTag> t(a);
