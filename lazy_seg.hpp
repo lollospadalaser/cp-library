@@ -1,6 +1,9 @@
 #pragma once
 // lazyseg<Info, Tag> — one flat 2*size layout, no recursion, storage 2*size with size = smallest
 // power of two >= n (the classic recursive tree needs 4n). All ranges are 0-based half-open [l, r).
+// Same skeleton as seg.hpp on purpose: same members, same ctors, same method order (set, get, prod,
+// all_prod, max_right, min_left). The delta is six helpers and the two apply() overloads at the end,
+// so writing this after segtree is "the structure you already know plus those".
 // Define Tag:  static Tag id();  static Tag compose(const Tag& f, const Tag& g);   // f∘g: apply g first
 // Define Info: static Info e();  Info operator+(const Info& o) const;
 //              static Info map(const Tag& f, const Info& x, int l, int r);  // [l, r) like everything else; len = r - l
@@ -13,7 +16,7 @@
 
 template<class Info, class Tag>
 struct lazyseg{
-	int n, size, lg;
+	int n, size, lg;                // seg.hpp has n, size; lg = log2(size), the depth of the push paths
 	vector<Info> t;
 	vector<Tag> z;                  // t[1] = root, t[size + i] = element i, z[k] = pending tag of node k < size
 
@@ -31,6 +34,7 @@ struct lazyseg{
 			update(k);
 	}
 
+	// ---- the six helpers seg.hpp does not have: they keep the pending tags consistent ----
 	void update(int k){ t[k] = t[k << 1] + t[k << 1 | 1]; }
 	void app(int k, int l, int w, const Tag &f){
 		t[k] = Info::map(f, t[k], l, l + w);
@@ -71,34 +75,18 @@ struct lazyseg{
 		}
 	}
 
-	void apply(int l, int r, const Tag &f){
-		l = max(l, 0), r = min(r, n);
-		if(l >= r)
-			return;
-		l += size, r += size, push_range(l, r);
-		int l0 = l, r0 = r, w = 1;
-		while(l < r){
-			if(l & 1)
-				app(l, l * w - size, w, f), l++;
-			if(r & 1)
-				--r, app(r, r * w - size, w, f);
-			l >>= 1, r >>= 1, w <<= 1;
-		}
-		pull_range(l0, r0);
-	}
-	void apply(int p, const Tag &f){                                                // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
-		p += size, push_path(p), t[p] = Info::map(f, t[p], p - size, p - size + 1);
-		for(int i = 1; i <= lg; i++)
-			update(p >> i);
-	}
+	// ---- from here down: same order and signatures as seg.hpp, with a push of the visited paths ----
 	void set(int p, const Info &x){                                                 // optional
 		if(unsigned(p) >= unsigned(n))
 			abort();
 		p += size, push_path(p), t[p] = x;
 		for(int i = 1; i <= lg; i++)
 			update(p >> i);
+	}
+	Info get(int p){                                                                // optional
+		if(unsigned(p) >= unsigned(n))
+			abort();
+		return prod(p, p + 1);
 	}
 	Info prod(int l, int r){                                  // [l, r); pushes pending tags
 		l = max(l, 0), r = min(r, n);
@@ -114,11 +102,6 @@ struct lazyseg{
 			l >>= 1, r >>= 1;
 		}
 		return a + b;
-	}
-	Info get(int p){                                                                // optional
-		if(unsigned(p) >= unsigned(n))
-			abort();
-		return prod(p, p + 1);
 	}
 	Info all_prod() const{ return t[1]; }                                           // optional
 
@@ -168,5 +151,29 @@ struct lazyseg{
 			sm = t[p] + sm;
 		} while((p & -p) != p);
 		return 0;
+	}
+
+	// ---- what seg.hpp does not have at all: a tag applied to a range ----
+	void apply(int l, int r, const Tag &f){
+		l = max(l, 0), r = min(r, n);
+		if(l >= r)
+			return;
+		l += size, r += size, push_range(l, r);
+		int l0 = l, r0 = r, w = 1;
+		while(l < r){
+			if(l & 1)
+				app(l, l * w - size, w, f), l++;
+			if(r & 1)
+				--r, app(r, r * w - size, w, f);
+			l >>= 1, r >>= 1, w <<= 1;
+		}
+		pull_range(l0, r0);
+	}
+	void apply(int p, const Tag &f){                                                // optional
+		if(unsigned(p) >= unsigned(n))
+			abort();
+		p += size, push_path(p), t[p] = Info::map(f, t[p], p - size, p - size + 1);
+		for(int i = 1; i <= lg; i++)
+			update(p >> i);
 	}
 };

@@ -4,6 +4,8 @@
 // Define:  struct Info { ...; static Info e(); Info operator+(const Info& o) const; };
 //   e() = summary of an empty range (sum: 0, min: +INF);  + merges two adjacent ranges.
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
+// Same skeleton as lazy_seg.hpp, which only adds the tag bookkeeping: same members, same ctors,
+// same method order (set, get, prod, all_prod, max_right, min_left).
 #include <algorithm>
 #include <cstdlib>
 #include "macros.hpp"
