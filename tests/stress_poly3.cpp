@@ -4,6 +4,7 @@
 // Build:  clang++ -std=c++17 -O2 -I .. stress_poly3.cpp -o stress_poly3
 // Run:    ./stress_poly3 [scale]
 #include "poly3.hpp"
+#include "poly_alias.hpp"
 #include "poly_extra.hpp"
 #include "poly3_extra.hpp"
 #include "poly.hpp"

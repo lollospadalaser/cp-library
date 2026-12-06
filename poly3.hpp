@@ -1,6 +1,7 @@
 #pragma once
 // poly3.hpp — polynomials modulo a prime that is NOT NTT-friendly (1e9+7, a modulus read from the
 // input, ...).  Every product is conv_arb: three NTTs + CRT, so ~3-4x the cost of poly.hpp.
+// The core is +, -, *, scalar *, deriv, integ, eval, modxk, trim; inv and pow are marked optional.
 //   Poly3 a({1, 2, 3}, 1000000007);  a.inv(n)  a.pow(k, n)
 // All operations stay in [0, m); mixing two objects with different m is a caller bug, and every
 // operation needs n < m (a coefficient index must be invertible for integ/inv).
@@ -70,6 +71,7 @@ struct Poly3 : vector<int>{
 			r[i + 1] = p_mulm((*this)[i], p_invm((int)((i + 1) % m), m), m);
 		return r;
 	}
+	// ---- optional: cut from here down if you do not use it ----
 	Poly3 inv(int k = 0) const{
 		if(!k)
 			k = n();
@@ -84,33 +86,15 @@ struct Poly3 : vector<int>{
 		}
 		return r.modxk(k);
 	}
-	Poly3 pow_bin(unsigned long long k, int len) const{
+	Poly3 pow(long long k, int len) const{          // k >= 0; exactly len coefficients back
 		Poly3 r(vector<int>{1}, m), b = modxk(len);
-		for(; k; k >>= 1){
+		for(; k > 0; k >>= 1){
 			if(k & 1)
 				r = (r * b).modxk(len);
-			if(k >> 1)
+			if(k > 1)
 				b = (b * b).modxk(len);
 		}
 		r.resize(len);
 		return r;
 	}
-	Poly3 pow(long long k, int len) const{
-		if(len <= 0)
-			return Poly3(vector<int>{}, m);
-		if(k < 0)
-			return inv(len).pow_bin(0ULL - (unsigned long long)k, len);
-		return pow_bin((unsigned long long)k, len);
-	}
 };
-
-// names used by older code / by poly3_extra.hpp
-inline vector<int> p_mul(const vector<int> &a, const vector<int> &b, int m){ return Poly3(a, m) * Poly3(b, m); }
-inline vector<int> p_add(const vector<int> &a, const vector<int> &b, int m){ return Poly3(a, m) + Poly3(b, m); }
-inline vector<int> p_sub(const vector<int> &a, const vector<int> &b, int m){ return Poly3(a, m) - Poly3(b, m); }
-inline vector<int> p_trim(const vector<int> &a, int m){ return Poly3(a, m).trim(); }
-inline int p_eval(const vector<int> &a, int x, int m){ return Poly3(a, m).eval(x); }
-inline vector<int> p_deriv(const vector<int> &a, int m){ return Poly3(a, m).deriv(); }
-inline vector<int> p_integ(const vector<int> &a, int m){ return Poly3(a, m).integ(); }
-inline vector<int> p_inv(const vector<int> &a, int n, int m){ return Poly3(a, m).inv(n); }
-inline vector<int> p_pow(const vector<int> &a, long long k, int n, int m){ return Poly3(a, m).pow(k, n); }

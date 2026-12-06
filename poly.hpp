@@ -1,6 +1,6 @@
 #pragma once
-// poly.hpp — polynomials over mint<P>, P prime.  Poly: +, -, * (convolution), scalar *, deriv,
-// integ, inv, pow (all truncated mod x^n).  poly_extra.hpp adds divmod, sqrt, bostan_mori.
+// poly.hpp — polynomials over mint<P>, P prime.  Core: +, -, * (convolution), scalar *, deriv, integ,
+// eval, modxk, trim.  inv and pow are marked optional below; poly_extra.hpp adds divmod, sqrt, bostan_mori.
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif
@@ -66,6 +66,7 @@ template<int P> struct Poly : vector<mint<P>>{
 			r[i + 1] = (*this)[i] * T((long long)i + 1).inv();
 		return r;
 	}
+	// ---- optional: cut from here down if you do not use it ----
 	Poly inv(int k = 0) const{
 		if(!k)
 			k = n();
@@ -74,33 +75,15 @@ template<int P> struct Poly : vector<mint<P>>{
 			r = (r * 2 - r * r * this->modxk(m)).modxk(m);
 		return r.modxk(k);
 	}
-	Poly pow_bin(unsigned long long k, int len) const{
+	Poly pow(long long k, int len) const{          // k >= 0; exactly len coefficients back
 		Poly r{1}, b = this->modxk(len);
-		for(; k; k >>= 1){
+		for(; k > 0; k >>= 1){
 			if(k & 1)
 				r = (r * b).modxk(len);
-			if(k >> 1)
+			if(k > 1)
 				b = (b * b).modxk(len);
 		}
 		r.resize(len);
 		return r;
 	}
-	Poly pow(long long k, int len) const{
-		if(!len)
-			return {};
-		if(k < 0)
-			return inv(len).pow_bin(0ULL - (unsigned long long)k, len);
-		return pow_bin((unsigned long long)k, len);
-	}
 };
-
-template<int P> Poly<P> poly_mul(const vector<mint<P>> &a, const vector<mint<P>> &b){ return Poly<P>(a) * Poly<P>(b); }
-template<int P> Poly<P> poly_add(const vector<mint<P>> &a, const vector<mint<P>> &b){ return Poly<P>(a) + Poly<P>(b); }
-template<int P> Poly<P> poly_sub(const vector<mint<P>> &a, const vector<mint<P>> &b){ return Poly<P>(a) - Poly<P>(b); }
-template<int P> Poly<P> poly_trim(const vector<mint<P>> &a){ return Poly<P>(a).trim(); }
-template<int P> Poly<P> poly_deriv(const vector<mint<P>> &a){ return Poly<P>(a).deriv(); }
-template<int P> Poly<P> poly_integ(const vector<mint<P>> &a){ return Poly<P>(a).integ(); }
-template<int P> Poly<P> poly_inv(const vector<mint<P>> &a, int k){ return Poly<P>(a).inv(k); }
-template<int P> Poly<P> poly_pow(const vector<mint<P>> &a, long long k, int len){ return Poly<P>(a).pow(k, len); }
-template<int P> mint<P> poly_eval(const vector<mint<P>> &a, mint<P> x){ return Poly<P>(a).eval(x); }
-template<int P> using poly = Poly<P>;

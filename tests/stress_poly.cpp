@@ -17,6 +17,7 @@
 //         clang++ -std=c++17 -O2 -g -fsanitize=address,undefined -I .. stress_poly.cpp -o stress_poly_san
 // Run:    ./stress_poly [scale]        (scale multiplies the random repetition counts, default 1)
 #include "poly.hpp"
+#include "poly_alias.hpp"
 #include "poly_extra.hpp"
 
 #include <algorithm>

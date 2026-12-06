@@ -589,22 +589,28 @@ auto s = a.sqrt(n);              // poly_extra.hpp
 auto c = bostan_mori(p, q, k);   // poly_extra.hpp: [x^k] p/q, k-th term of a recurrence
 
 Poly3 z(v, 1000000007);          // hostile modulus, same methods
-// p_mul/p_inv/p_pow/p_divmod/... still work: one-line wrappers over Poly3, for older code.
 ```
+
+There are no free-function aliases: `poly_mul(a, b)` was `a * b`, so it is gone, and the tests keep
+their own shims in `tests/poly_alias.hpp`. Everything after the `optional` marker in the headers can be
+cut without touching the rest — in `poly.hpp`/`poly3.hpp` that is `inv` and `pow`; `poly_extra.hpp` and
+`poly3_extra.hpp` are optional as whole files.
 
 | operation | precondition |
 |---|---|
 | `inv` | `a[0] ≠ 0` |
-| `pow(k < 0, n)` | `a[0] ≠ 0` (it inverts first) |
 | `divmod` | `b` not the zero polynomial |
 | `sqrt` | `a[0] = 1`; for `a[0] = c²` scale: `sqrt(a) = c·sqrt(a/c²)` |
 | `bostan_mori` | `q[0] ≠ 0` |
 
-`pow` is **binary exponentiation only**, and the accumulator starts at length 1 instead of being padded
+`pow(k, n)` wants `k ≥ 0` and is **binary exponentiation only**, and the accumulator starts at length 1 instead of being padded
 to `n`: padding up front makes every convolution run at the full truncation length while the degree is
 still tiny — for a degree-5 base, k = 20000, n = 120000 that is 19 transforms at 2¹⁸ instead of the last
 two or three, 151.7 ms against 11.6 ms. It returns exactly `n` coefficients, so `pow(a, 0, n)` is `1`
 followed by `n-1` zeros and you can always index up to `n-1`.
+
+For a negative exponent write `a.inv(n).pow(-k, n)` — that is all the branch that used to live inside
+`pow` did, and it cost the `a[0] ≠ 0` precondition on an operation that otherwise needs nothing.
 
 An `exp(k·ln a)` route existed and was removed: it was 1.8–2.7× faster only for a dense base with a huge
 exponent (measured: n = 2¹⁹, k = n-1, 546 ms against 1457 ms) and 11× *slower* for a short base, i.e. a

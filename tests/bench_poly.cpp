@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "poly.hpp"
+#include "poly_alias.hpp"
 #include "poly_extra.hpp"
 
 using namespace std;
