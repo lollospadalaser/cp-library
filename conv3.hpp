@@ -6,7 +6,7 @@
 //     min(|a|,|b|) up to ~10^7) and   |a| + |b| - 1 <= 2^23.
 //     Negative coefficients are handled: the CRT residue is mapped back into (-total/2, total/2].
 //   conv_ll(a, b): exact integer convolution, no modulus; every result coefficient must fit in a
-//     long long (asserts otherwise). Use it to multiply big integers given as digit arrays.
+//     long long (aborts otherwise, in every build). Use it to multiply big integers given as digit arrays.
 //   e.g.  auto c = conv_arb(a, b, 1000000007);      // a, b are vector<int>
 //         auto d = conv_ll(x, y);                   // x, y are vector<long long>
 // Three times the work of conv(): only pay for it when the modulus forces you to.
@@ -90,8 +90,8 @@ inline vector<long long> conv_ll(const vector<long long> &a, const vector<long l
 	vector<long long> out(sz(c1));
 	rep(i, sz(c1)){
 		__int128 v = Garner::centered(gar(c1[i], c2[i], c3[i]));
-		assert(v >= (__int128)(-9223372036854775807LL - 1) && v <= (__int128)9223372036854775807LL &&
-			   "conv_ll: coefficient does not fit in long long");
+		if(v < (__int128)(-9223372036854775807LL - 1) || v > (__int128)9223372036854775807LL)
+			abort();                                     // conv_ll: coefficient does not fit in long long
 		out[i] = (long long)v;
 	}
 	return out;

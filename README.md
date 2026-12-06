@@ -21,6 +21,8 @@ deleted without touching the rest.
 | `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
 | `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
 | `euler.hpp` | — | `Euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 681 chars |
+| `dsu.hpp` | — | `dsu`: disjoint set union, union by size + path compression — 20 lines |
+| `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
 | `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`pb`/`sz`/`nl`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
@@ -496,6 +498,15 @@ The NTT needs a primitive `2^k`-th root of unity, so `p - 1` must be divisible b
 For a hostile modulus, `conv3.hpp` runs the transform three times under 998244353, 167772161 and
 469762049 and rebuilds every coefficient with CRT. Three times the work, no assumptions.
 
+Two failure modes, both now loud instead of silent:
+- **Below the cutoff** (`min(|a|,|b|) <= 60`) every modulus is correct: the product is computed by the
+  O(nm) pairwise loop, which needs no root of unity. So `conv` with 1e9+7 on short inputs is right — the
+  transform never runs.
+- **Above it**, a modulus without enough 2-adic valuation cannot be transformed, so `conv_raw` checks
+  `z <= 2^ctz(MOD-1)` and **aborts** — `abort()`, not `assert`, so it fires in `-DNDEBUG` builds too.
+  Before this it wrapped silently: `conv_raw<1000000007>` on two 200-term arrays returned garbage.
+- `conv_ll` likewise aborts (instead of asserting) when a coefficient does not fit in `long long`.
+
 ### Members
 - `conv(a, b, mod)` — `vector<int>`, friendly prime. Inputs are reduced for you, negatives included.
   The five primes above take a compile-time fast path; any other prime with `2^20 | mod - 1` works
@@ -574,6 +585,26 @@ and the bound is easy to state.
   with negatives, `conv_ll` with negatives, empty/1×1/all-zeros/all-ones/self-convolution, and big
   integers multiplied as digit arrays and compared with schoolbook.
 - `./bench_conv` — the tables above.
+
+## XOR convolution (xor.hpp)
+
+`c[k] = sum over x xor y == k of a[x]*b[y]` — the convolution whose index combination is **xor** instead
+of `+`. Typical use: count pairs (or pick-one-from-each pairs) whose xor is a target, over a bitmask
+domain of size `2^m`.
+
+```cpp
+vector<ll> c = xor_conv(a, b);   // padded to the next power of two >= |a|+|b|-1
+wht(v);                          // the transform alone, in place, self-inverse up to the length
+```
+
+The Walsh–Hadamard transform diagonalises xor the way the NTT diagonalises addition, so the shape is
+identical to `conv`: transform both, multiply pointwise, transform back, divide by the length — `O(n log n)`
+with `n` the padded power of two. Values are `long long` and are **not** reduced: entries grow like
+`sum(a)*sum(b)`, so reduce your inputs first if they are large.
+
+Verified by `tests/stress_xor.cpp` (**203 811 checks**, ASan+UBSan clean): the transform against the O(nm)
+definition, `wht(wht(a)) == n*a`, the identity element, commutativity/associativity/distributivity on
+random inputs, the empty and 1×1 cases, and the textbook "count pairs by xor" against a double loop.
 
 ## Polynomials (poly.hpp, poly3.hpp)
 
@@ -780,6 +811,21 @@ documented epsilon policy.
 - Judge proof: 13 AOJ CGL problems (`CGL_1_A/1_B/1_C/2_A/2_B/2_C/3_A/3_B/3_C/4_A/4_B/4_C/5_A`), 21
   official samples, all passing on this header — including `CGL_4_A` (`keep_collinear = true`), `CGL_4_B`
   (calipers on `dist2`) and `CGL_5_A` (closest pair with exact integer distances).
+
+## Disjoint set union (dsu.hpp)
+
+```cpp
+dsu d(n);          // n singletons
+d.find(v);         // representative of v (path compression)
+d.merge(a, b);     // union by size; a no-op if they are already together
+```
+
+20 lines, the standard two-optimisation version: `alpha(n)` amortised. Members are `p` (parent) and `s`
+(component size) — `s`, not `sz`, because `macros.hpp` defines `sz(x)` as a function-like macro and a
+member with that name makes the header impossible to compile.
+
+Verified by `tests/stress_dsu.cpp` (**1 012 863 checks**): merge/find sequences against a brute-force
+component table, a 20 000-long path, self-merges and the same pair merged three times, and `n = 1`.
 
 ## Max flow (flow.hpp)
 
