@@ -10,7 +10,6 @@
 #include <cstdlib>
 #include <vector>
 #include "macros.hpp"
-using ll = long long;
 using i128 = __int128_t;
 
 struct Pt {

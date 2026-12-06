@@ -1,7 +1,9 @@
 # CP library — contest edition (full reference)
 
 **Files** — one file per topic, and the fastest version is also the only version: there are no `_fast`
-twins (the radix-4 convolution and the exp/ln-based `pow` were both dropped as redundant).
+twins (the radix-4 convolution and the exp/ln-based `pow` were both dropped as redundant). Inside a
+header, a line `// ---- optional: cut from here down if you do not use it ----` marks what can be
+deleted without touching the rest.
 
 | file | fastest | what it is |
 |---|---|---|
@@ -18,8 +20,8 @@ twins (the radix-4 convolution and the exp/ln-based `pow` were both dropped as r
 | `mat.hpp` | — | `Mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
 | `geo.hpp` | — | `Pt`/`Line`/`QPt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
 | `flow.hpp` | — | `Dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
-| `euler.hpp` | — | `Euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 29 code lines, 643 chars |
-| `macros.hpp` | — | shared prelude: `rep`/`all`/`pb`/`sz`/`nl` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
+| `euler.hpp` | — | `Euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 681 chars |
+| `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`pb`/`sz`/`nl`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `Info`/`Tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -878,7 +880,7 @@ small shortcuts, or when a plain run has already blown the time limit.
 
 ## Eulerian trail (euler.hpp)
 
-`Euler` — iterative Hierholzer over edge ids, **643 characters / 29 code lines** (KACTL's `EulerWalk` is
+`Euler` — iterative Hierholzer over edge ids, **681 characters / 39 code lines** (KACTL's `EulerWalk` is
 376 characters but makes the caller build the adjacency *and* guess a start; benq's is 514 plus the 12
 macros his notebook defines). Uses `macros.hpp` for `vi`/`vpi`/`pb`/`sz`/`all`/`rep`.
 

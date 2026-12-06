@@ -21,10 +21,10 @@ static int pickStart(int n, const vector<array<int, 2>> &es, bool dir) {
 #define TOUR(E, n, es, dir) (E).tour(pickStart(n, es, dir))
 #endif
 #ifndef EULER_AUTOSTART
-#define EULER_AUTOSTART 1                  // 0 = tour(s) requires the start (test computes one)
+#define EULER_AUTOSTART 0                  // 1 = legacy autostart build; euler.hpp v6 takes the start from the caller
 #endif
 #ifndef EULER_TOURS
-#define EULER_TOURS 1                      // set to 0 to test a version without tours()
+#define EULER_TOURS 0                      // 1 = legacy tours() build; v6 dropped tours()
 #endif
 
 // existence: at most two trail ends, and every vertex with an edge in ONE component

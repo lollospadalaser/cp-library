@@ -27,7 +27,6 @@ struct Bits {
 	}
 
 	static void chk(int i){
-		assert(0 <= i && i < N);
 		if(unsigned(i) >= unsigned(N)) abort();
 	}
 

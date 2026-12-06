@@ -4,7 +4,6 @@
 //   e.g.  mint<> a = 5, b = 3; a = a * b / (a + b);      using Z = mint<998244353>;
 //         cin >> a;  cout << a;
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
-#include <cassert>
 #include <iostream>
 #include "macros.hpp"
 
@@ -26,9 +25,6 @@ struct mint {
 		return P;
 	}
 	constexpr int val() const{                                        // optional
-		return int(x);
-	}
-	constexpr explicit operator int() const{                          // optional
 		return int(x);
 	}
 	static constexpr mint raw(u32 v){                     // optional

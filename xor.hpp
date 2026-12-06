@@ -7,7 +7,6 @@
 // in 64 bits: entries grow like sum(a)*sum(b), so keep the inputs small or reduce them yourself.
 #include <vector>
 #include "macros.hpp"
-typedef long long ll;
 
 inline void wht(vector<ll> &a){                 // in place, self-inverse up to the factor size()
 	int n = sz(a);
