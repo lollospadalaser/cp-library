@@ -22,7 +22,7 @@ int main() {
     for (int &x : a) scanf("%d", &x);
     for (int &x : b) scanf("%d", &x);
 
-    vector<int> c = conv(a, b, 998244353);              // 11 us at n = m = 1000, 49 ms at n = m = 10^6
+    vector<int> c = conv_arb(a, b, 998244353);              // 11 us at n = m = 1000, 49 ms at n = m = 10^6
     for (size_t i = 0; i < c.size(); i++) printf("%d%c", c[i], i + 1 == c.size() ? '\n' : ' ');
 
     if (n <= 400 && m <= 400) {                         // self-check on small inputs

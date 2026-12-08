@@ -2,11 +2,10 @@
 // conv.hpp — contest edition, SHORT. Convolution (polynomial multiplication) modulo a friendly prime.
 //   Friendly = 2^k divides P-1 with 2^k >= |a| + |b| - 1. 998244353 = 119*2^23 + 1 (up to 2^23),
 //   167772161, 469762049, 754974721, 1004535809 also work; 1e9+7 does NOT — that is conv3.hpp.
-//   e.g.  auto c = conv(a, b, 998244353);     // vector<int>,   4 13 22 15 for {1,2,3} * {4,5}
-//         auto c = conv(a, b);               // vector<mint<998244353>>
+//   e.g.  auto c = conv(a, b);               // vector<mint<998244353>>, 4 13 22 15 for {1,2,3} * {4,5}
+//         runtime modulus, any prime:  conv_arb(a, b, mod) in conv3.hpp
 // Radix-2 with bit reversal and cached twiddles, the textbook version.
 #include <algorithm>
-#include <cstdlib>
 #include <vector>
 #include "mint.hpp"
 using namespace std;
@@ -72,24 +71,6 @@ vector<u32> conv_raw(vector<u32> a, vector<u32> b){
 	a.resize(n + m - 1);
 	for(u32 &x : a) x = u32(u64(x) * iz % MOD);
 	return a;
-}
-
-inline vector<int> conv(const vector<int> &a, const vector<int> &b, int mod){
-	vector<u32> x(sz(a)), y(sz(b));
-	rep(i, sz(a)) x[i] = u32(a[i] % mod < 0 ? a[i] % mod + mod : a[i] % mod);
-	rep(i, sz(b)) y[i] = u32(b[i] % mod < 0 ? b[i] % mod + mod : b[i] % mod);
-	vector<u32> c;
-	switch(mod){                                   // a compile-time modulus is 1.7x faster
-		case 998244353: c = conv_raw<998244353>(x, y); break;
-		case 167772161: c = conv_raw<167772161>(x, y); break;
-		case 469762049: c = conv_raw<469762049>(x, y); break;
-		case 754974721: c = conv_raw<754974721>(x, y); break;
-		case 1004535809: c = conv_raw<1004535809>(x, y); break;
-		// anything else: call conv_raw<mod>(a, b) yourself (the modulus has to be a template
-		// argument).
-		default: abort();
-	}
-	return vector<int>(c.begin(), c.end());
 }
 
 template <int P>

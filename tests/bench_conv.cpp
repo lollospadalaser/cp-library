@@ -92,20 +92,20 @@ int main(){
         vector<int> a(n), b(n);
         for (int &x : a) x = int(rng() % 998244353);
         for (int &x : b) x = int(rng() % 998244353);
-        auto c1 = conv(a, b, 998244353);
+        auto c1 = conv_arb(a, b, 998244353);
         vector<u32> ua(a.begin(), a.end()), ub(b.begin(), b.end());
         auto c2 = ref::convolution(ua, ub);
         bool same = c1.size() == c2.size();
         for (size_t i = 0; same && i < c1.size(); i++) same = u32(c1[i]) == c2[i];
 
-        double t_ours = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2]; });
+        double t_ours = ms_best3([&] { SINK = conv_arb(a, b, 998244353)[n / 2]; });
         double t_ref = ms_best3([&] { SINK = ref::convolution(ua, ub)[n / 2]; });
         // naive only where it is survivable
         double t_naive = 0;
         if (k <= 12) {
             int h = 1 << (k / 2);
             vector<int> sa(a.begin(), a.begin() + h), sb(b.begin(), b.begin() + h);
-            t_naive = ms_best3([&] { SINK = conv(sa, sb, 998244353)[h]; });
+            t_naive = ms_best3([&] { SINK = conv_arb(sa, sb, 998244353)[h]; });
         }
         if (k <= 12) printf("  %8d %11.3f ms %11.3f ms %8.2fx   %7.3f ms %10s\n", n, t_ours, t_ref, t_ref / t_ours, t_naive, same ? "yes" : "NO");
         else printf("  %8d %11.3f ms %11.3f ms %8.2fx   %8s %10s\n", n, t_ours, t_ref, t_ref / t_ours, "-", same ? "yes" : "NO");
@@ -116,7 +116,7 @@ int main(){
         vector<int> a(n), b(n);
         for (int &x : a) x = int(rng() % 998244353);
         for (int &x : b) x = int(rng() % 998244353);
-        double t = ms_best3([&] { for (int r = 0; r < 200; r++) SINK = conv(a, b, 998244353)[n / 2]; }) / 200 * 1000;
+        double t = ms_best3([&] { for (int r = 0; r < 200; r++) SINK = conv_arb(a, b, 998244353)[n / 2]; }) / 200 * 1000;
         printf("  n = %4d: %7.2f us\n", n, t);
     }
 
@@ -127,8 +127,8 @@ int main(){
         for (int &x : a) x = int(rng() % 4 == 0);
         for (int &x : b) x = int(rng() % 4 == 0);
         vector<long long> la(a.begin(), a.end()), lb(b.begin(), b.end());
-        double t1 = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2]; });
-        double t2 = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2] + conv(a, b, 167772161)[n / 2]; });
+        double t1 = ms_best3([&] { SINK = conv_arb(a, b, 998244353)[n / 2]; });
+        double t2 = ms_best3([&] { SINK = conv_arb(a, b, 998244353)[n / 2] + conv_arb(a, b, 167772161)[n / 2]; });
         double t3 = ms_best3([&] { SINK = conv_ll(la, lb)[n / 2]; });
         printf("  one prime %6.1f ms | two primes, zero test %6.1f ms | conv_ll %6.1f ms\n", t1, t2, t3);
     }
@@ -140,7 +140,7 @@ int main(){
         vector<long long> la(n), lb(n);
         for (int i = 0; i < n; i++) a[i] = int(rng() % 1000000007), b[i] = int(rng() % 1000000007);
         for (int i = 0; i < n; i++) la[i] = (long long)(rng() % 2001) - 1000, lb[i] = (long long)(rng() % 2001) - 1000;  // conv_ll needs the result to fit in long long
-        double t_friend = ms_best3([&] { SINK = conv(a, b, 998244353)[n / 2]; });
+        double t_friend = ms_best3([&] { SINK = conv_arb(a, b, 998244353)[n / 2]; });
         double t_arb = ms_best3([&] { SINK = conv_arb(a, b, 1000000007)[n / 2]; });
         double t_ll = ms_best3([&] { SINK = conv_ll(la, lb)[n / 2]; });
         printf("  n = 2^%-2d  friendly %7.1f ms | conv_arb(1e9+7) %7.1f ms (%.2fx) | conv_ll %7.1f ms (%.2fx)\n",

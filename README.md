@@ -509,10 +509,12 @@ Two regimes, and the library does not police either of them:
   cannot carry (`conv_raw<1000000007>` on 200-term arrays) and it wraps.
 
 ### Members
-- `conv(a, b, mod)` — `vector<int>`, friendly prime. Inputs are reduced for you, negatives included.
-  The five primes above take a compile-time fast path; any other prime with `2^20 | mod - 1` works
-  through a runtime fallback (slower, see below).
-- `conv<mint<P>>(a, b)` — the same for `vector<mint<P>>`; `P` is baked in, so this is the fast path.
+- `conv<mint<P>>(a, b)` — the only entry point for a friendly prime; `P` is baked in, which is the whole
+  1.7x (a compile-time modulus turns `% P` into a multiply-shift). Inputs are `mint`, so reduction is
+  already done.
+  There used to be a runtime `conv(a, b, mod)` that switched over the five primes and aborted otherwise —
+  dropped: it only ever worked for those five, so it was a trap rather than an API. The five-prime fast
+  path survives as an internal detail of `conv_arb`.
 - `conv_arb(a, b, mod)` — `vector<int>`, any prime `mod <= 2e9`, friendly or not.
 - `conv_ll(a, b)` — `vector<long long>`, the exact convolution. Every coefficient must fit in a
   `long long` (it asserts otherwise), so this is for digit arrays and small coefficients, not for

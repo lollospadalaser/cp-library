@@ -31,7 +31,7 @@ static vector<int> match_sqdiff(const string &T, const string &P) {
     long long p2 = 0;
     for (int j = 0; j < m; j++) a[j] = P[j] - 'a', p2 += (long long)a[j] * a[j];
     for (int i = 0; i < n; i++) b[i] = T[n - 1 - i] - 'a';        // reversed text
-    auto c = conv(a, b, 998244353);                               // c[n-1-i] = sum_j P[j]*T[i+j]
+    auto c = conv_arb(a, b, 998244353);                               // c[n-1-i] = sum_j P[j]*T[i+j]
     vector<long long> pre(n + 1, 0);
     for (int i = 0; i < n; i++) pre[i + 1] = pre[i] + (long long)(T[i] - 'a') * (T[i] - 'a');
     vector<int> res;
@@ -52,7 +52,7 @@ static vector<int> match_count(const string &T, const string &P) {
         vector<int> a(m), b(n);
         for (int j = 0; j < m; j++) a[j] = (P[j] == ch);
         for (int i = 0; i < n; i++) b[i] = (T[n - 1 - i] == ch);
-        auto c = conv(a, b, 998244353);                           // counts, all <= m: exact with one prime
+        auto c = conv_arb(a, b, 998244353);                           // counts, all <= m: exact with one prime
         for (int i = 0; i + m <= n; i++) cnt[i] += c[n - 1 - i];
     }
     vector<int> res;

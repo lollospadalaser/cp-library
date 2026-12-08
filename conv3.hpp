@@ -48,6 +48,20 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 }
 }  // namespace conv_detail
 
+namespace conv_detail {
+// One NTT under a compile-time modulus: the friendly-prime fast path of conv_arb. This used to be the
+// public conv(a, b, mod) overload; it only ever worked for these five primes, so it is an internal
+// detail now instead of a function that aborts on anything else.
+template<u32 MOD> vector<int> friendly(const vector<int> &a, const vector<int> &b){
+	const int m = int(MOD);
+	vector<u32> x(sz(a)), y(sz(b));
+	rep(i, sz(a)) x[i] = u32((a[i] % m + m) % m);
+	rep(i, sz(b)) y[i] = u32((b[i] % m + m) % m);
+	auto c = conv_raw<MOD>(x, y);
+	return vector<int>(c.begin(), c.end());
+}
+}  // namespace conv_detail
+
 // Convolution modulo any prime up to 2e9, friendly or not. Takes the modulus as long long so that a
 // bigger one (2^61-1, 1e18+7, ...) is REFUSED instead of silently truncating to int and computing
 // garbage: pass such moduli nowhere — either the answer fits in a long long (use conv_ll and reduce
@@ -55,8 +69,11 @@ inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r
 inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long long mod64){
 	if(a.empty() || b.empty()) return {};
 	const int mod = int(mod64);
-	if(mod == 998244353 || mod == 167772161 || mod == 469762049 || mod == 754974721 || mod == 1004535809)
-		return conv(a, b, mod);                 // friendly: one NTT, no CRT
+	if(mod == 998244353) return conv_detail::friendly<998244353>(a, b);      // friendly: one NTT, no CRT
+	if(mod == 167772161) return conv_detail::friendly<167772161>(a, b);
+	if(mod == 469762049) return conv_detail::friendly<469762049>(a, b);
+	if(mod == 754974721) return conv_detail::friendly<754974721>(a, b);
+	if(mod == 1004535809) return conv_detail::friendly<1004535809>(a, b);
 	vector<long long> x(a.begin(), a.end()), y(b.begin(), b.end());
 	vector<u32> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(x, a1, a2, a3);

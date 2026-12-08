@@ -41,7 +41,7 @@ static void block_friendly(int mod, int scale){
             std::vector<int> a(n), b(m);
             for (int &x : a) x = int(RNG() % mod);
             for (int &x : b) x = int(RNG() % mod);
-            auto c = conv(a, b, mod);
+            auto c = conv_arb(a, b, mod);
             check(int(c.size()) == n + m - 1, "result size");
             std::vector<__int128> ref = naive_ll(std::vector<long long>(a.begin(), a.end()),
                                                 std::vector<long long>(b.begin(), b.end()));
@@ -115,24 +115,24 @@ static void block_ll(int scale){
 static void block_edges(){
     G_what = "edges";
     // empty
-    check(conv(std::vector<int>{}, std::vector<int>{1, 2}, 998244353).empty(), "empty a");
-    check(conv(std::vector<int>{1, 2}, std::vector<int>{}, 998244353).empty(), "empty b");
+    check(conv_arb(std::vector<int>{}, std::vector<int>{1, 2}, 998244353).empty(), "empty a");
+    check(conv_arb(std::vector<int>{1, 2}, std::vector<int>{}, 998244353).empty(), "empty b");
     check(conv_arb(std::vector<int>{}, std::vector<int>{1}, 1000000007).empty(), "conv_arb empty");
     check(conv_ll(std::vector<long long>{}, std::vector<long long>{1}).empty(), "conv_ll empty");
     // one element each
-    check(conv(std::vector<int>{7}, std::vector<int>{9}, 998244353) == std::vector<int>{63}, "1x1");
+    check(conv_arb(std::vector<int>{7}, std::vector<int>{9}, 998244353) == std::vector<int>{63}, "1x1");
     check(conv_arb(std::vector<int>{1000000006}, std::vector<int>{1000000006}, 1000000007) == std::vector<int>{1}, "(m-1)^2 = 1");
     check(conv_ll(std::vector<long long>{-3}, std::vector<long long>{4}) == std::vector<long long>{-12}, "-3*4");
     // all zeros, all ones
     std::vector<int> z(100, 0), o(100, 1);
-    auto cz = conv(z, o, 998244353);
+    auto cz = conv_arb(z, o, 998244353);
     for (int x : cz) check(x == 0, "zeros stay zero");
-    auto co = conv(o, o, 998244353);
+    auto co = conv_arb(o, o, 998244353);
     for (int i = 0; i < 199; i++) check(co[i] == std::min(i, 198 - i) + 1, "ones triangle");
     // aliasing: a and b are the same object
     std::vector<int> s(500);
     for (int &x : s) x = int(RNG() % 998244353);
-    auto cs = conv(s, s, 998244353);
+    auto cs = conv_arb(s, s, 998244353);
     std::vector<__int128> ref = naive_ll(std::vector<long long>(s.begin(), s.end()),
                                         std::vector<long long>(s.begin(), s.end()));
     for (int i = 0; i < 999; i++) check((long long)(ref[i] % 998244353) == cs[i], "self-convolution");
