@@ -54,13 +54,6 @@ template <u32 MOD>
 vector<u32> conv_raw(vector<u32> a, vector<u32> b){
 	int n = sz(a), m = sz(b);
 	if(!n || !m) return {};
-	if(min(n, m) <= 60){                            // the transform stops paying below here
-		vector<u32> c(n + m - 1);
-		rep(i, n)
-			rep(j, m)
-				c[i + j] = u32((c[i + j] + u64(a[i]) * b[j]) % MOD);
-		return c;
-	}
 	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));      // next power of two >= n+m-1
 	a.resize(z), b.resize(z);
 	ntt<MOD>(a), ntt<MOD>(b);

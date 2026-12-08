@@ -498,15 +498,12 @@ The NTT needs a primitive `2^k`-th root of unity, so `p - 1` must be divisible b
 For a hostile modulus, `conv3.hpp` runs the transform three times under 998244353, 167772161 and
 469762049 and rebuilds every coefficient with CRT. Three times the work, no assumptions.
 
-Two regimes, and the library does not police either of them:
-- **Below the cutoff** (`min(|a|,|b|) <= 60`) every modulus is correct: the product is computed by the
-  O(nm) pairwise loop, which needs no root of unity. So `conv` with 1e9+7 on short inputs is right — the
-  transform never runs.
-- **Above it**, a modulus without enough 2-adic valuation cannot be transformed. The size-vs-modulus
-  check that used to `abort()` there was removed at Lollo's request, together with `conv_ll`'s
-  coefficient-overflow check and `conv_arb`'s modulus-range check: "the point is to have short code not
-  good code, I will call it with the correct parameters". Ask the transform for a size your modulus
-  cannot carry (`conv_raw<1000000007>` on 200-term arrays) and it wraps.
+`conv_raw<MOD>` is the only path and it always transforms — the O(nm) fallback for `min(|a|,|b|) <= 60`
+was removed at Lollo's request: it sped up tiny inputs by microseconds while leaving the worst case
+untouched. Consequence: a modulus without enough 2-adic valuation produces garbage at *every* size now
+(`conv_raw<1000000007>` on any input), and the size-vs-modulus check that used to `abort()` there is gone
+too, like `conv_ll`'s coefficient-overflow check and `conv_arb`'s modulus-range check — "the point is to
+have short code not good code, I will call it with the correct parameters".
 
 ### Members
 - `conv<mint<P>>(a, b)` — the only entry point for a friendly prime; `P` is baked in, which is the whole
@@ -520,8 +517,9 @@ Two regimes, and the library does not police either of them:
   `long long` (it asserts otherwise), so this is for digit arrays and small coefficients, not for
   `min(n,m) = 10^5` with values near 10^9.
 - `conv_raw<MOD>(a, b)` — the bare transform pair on `vector<u32>`, if you want to reuse it.
-- Below `min(|a|,|b|) <= 60` everything falls back to O(nm), which is where the transform stops
-  paying for itself (measured: 1.7 µs at n = m = 60, no cliff at the cutoff).
+- No small-input special case: every size goes through the transform. A lone 30x30 product costs
+  ~2 µs instead of ~1 µs, which is not worth a branch in the hot path (and `poly`'s Newton steps, which
+  are the only place tiny convolutions appear in bulk, measure the same either way).
 
 ### Measured
 `tests/bench_conv.cpp`, best of 3, `-O2`, clang 21, M5 — convolution of two length-n arrays:
