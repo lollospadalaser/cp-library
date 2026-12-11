@@ -7,24 +7,21 @@
 #include <iostream>
 #include "macros.hpp"
 
-using u32 = unsigned;
-using u64 = unsigned long long;
-
 template <int P = 1000000007>
 struct mint {
-	u32 x;
+	ui x;
 
 	constexpr mint() : x(0){}
 	constexpr mint(long long v) : x(0){
 		v %= P;
-		x = u32(v < 0 ? v + P : v);
+		x = ui(v < 0 ? v + P : v);
 	}
 
 	static constexpr int mod(){ return P; }
 	constexpr int val() const{                                        // optional
 		return int(x);
 	}
-	static constexpr mint raw(u32 v){                     // optional
+	static constexpr mint raw(ui v){                     // optional
 		mint r;
 		r.x = v;
 		return r;
@@ -32,7 +29,7 @@ struct mint {
 
 	constexpr mint pow(long long b) const{
 		bool neg = b < 0;
-		u64 e = neg ? u64(0) - u64(b) : u64(b);
+		ull e = neg ? ull(0) - ull(b) : ull(b);
 		mint a = neg ? inv() : *this, r = 1;
 		while(e){
 			if(e & 1) r *= a;
@@ -52,7 +49,7 @@ struct mint {
 
 	constexpr mint &operator+=(const mint &r){
 		x += r.x;
-		if(x >= u32(P)) x -= P;
+		if(x >= ui(P)) x -= P;
 		return *this;
 	}
 	constexpr mint &operator-=(const mint &r){
@@ -61,7 +58,7 @@ struct mint {
 		return *this;
 	}
 	constexpr mint &operator*=(const mint &r){
-		x = u32(u64(x) * r.x % P);
+		x = ui(ull(x) * r.x % P);
 		return *this;
 	}
 	constexpr mint &operator/=(const mint &r){ return *this *= r.inv(); }

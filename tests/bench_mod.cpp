@@ -22,33 +22,33 @@ static double ns_per(std::function<void()> f, long long n){
 }
 
 struct Raw64 {
-    static inline u64 M = 1000000007;
-    u64 x;
-    Raw64(u64 v = 0) : x(v % M){}
+    static inline ull M = 1000000007;
+    ull x;
+    Raw64(ull v = 0) : x(v % M){}
     static Raw64 mul(Raw64 a, Raw64 b){ return Raw64(a.x * b.x % M); }
 };
 
 struct Mont {
-    static inline u32 P = 1000000007, P2 = 2 * 1000000007, MC = 0, RR = 0;
-    u32 x;
-    static u32 exgcd(u32 a, u32 m){
+    static inline ui P = 1000000007, P2 = 2 * 1000000007, MC = 0, RR = 0;
+    ui x;
+    static ui exgcd(ui a, ui m){
         long long x0 = 0, x1 = 1, b = m, c = a % m;
         while (c) {
             long long t = b / c, nb = c, nc = b - t * c, nx = x0 - t * x1;
             b = nb, c = nc, x0 = x1, x1 = nx;
         }
-        return (u32)((x0 % m + m) % m);
+        return (ui)((x0 % m + m) % m);
     }
-    static void set_mod(u32 m){
+    static void set_mod(ui m){
         P = m, P2 = 2 * m;
-        MC = (u32)((u64(m) * exgcd((u32)((u64(1) << 32) % m), m) - 1) / m);
-        u64 r = (u64(1) << 32) % m;
-        RR = (u32)(r * r % m);
+        MC = (ui)((ull(m) * exgcd((ui)((ull(1) << 32) % m), m) - 1) / m);
+        ull r = (ull(1) << 32) % m;
+        RR = (ui)(r * r % m);
     }
-    static u32 mult(u32 a, u32 b){
-        u64 t = (u64)a * b;
-        u64 k = (u32)t * (u64)MC;
-        return (u32)((t + k * P) >> 32);
+    static ui mult(ui a, ui b){
+        ull t = (ull)a * b;
+        ull k = (ui)t * (ull)MC;
+        return (ui)((t + k * P) >> 32);
     }
     static Mont mul(Mont a, Mont b){ Mont r; r.x = mult(a.x, b.x); return r; }
 };
@@ -56,12 +56,12 @@ struct Mont {
 int main(){
     const long long N = 20000000;
     const long long NI = 1000000;
-    const u32 M = 1000000007;
+    const ui M = 1000000007;
 
     using Zs = mint<1000000007>;
 
-    std::vector<u32> v(N), w(N);
-    for (long long i = 0; i < N; i++) v[i] = (u32)(RNG() % M), w[i] = (u32)(RNG() % M);
+    std::vector<ui> v(N), w(N);
+    for (long long i = 0; i < N; i++) v[i] = (ui)(RNG() % M), w[i] = (ui)(RNG() % M);
 
     std::vector<Zs> sa(N), sb(N);
     for (long long i = 0; i < N; i++) sa[i] = Zs(v[i]), sb[i] = Zs(w[i]);
@@ -92,7 +92,7 @@ int main(){
         SINK = acc.val();
     }, N));
 
-    std::printf("raw u64 %% (runtime mod) mul %7.3f ns/op\n", ns_per([&] {
+    std::printf("raw ull %% (runtime mod) mul %7.3f ns/op\n", ns_per([&] {
         Raw64 acc(1);
         for (long long i = 0; i < N; i++) acc = Raw64::mul(acc, Raw64(v[i]));
         SINK = acc.x;
@@ -100,14 +100,14 @@ int main(){
 
     Mont::set_mod(M);
     std::vector<Mont> ma(N), mb(N);
-    for (long long i = 0; i < N; i++) ma[i].x = (u32)Mont::mult(v[i], Mont::RR), mb[i].x = (u32)Mont::mult(w[i], Mont::RR);
+    for (long long i = 0; i < N; i++) ma[i].x = (ui)Mont::mult(v[i], Mont::RR), mb[i].x = (ui)Mont::mult(w[i], Mont::RR);
     std::printf("Montgomery        mul   %7.3f ns/op\n", ns_per([&] {
         Mont acc = ma[0];
         for (long long i = 0; i < N; i++) acc = Mont::mul(acc, mb[i]);
         SINK = acc.x;
     }, N));
     std::printf("Montgomery        to/from int %7.3f ns/op\n", ns_per([&] {
-        u32 acc = 1;
+        ui acc = 1;
         for (long long i = 0; i < N; i++) acc = Mont::mult(Mont::mult(acc, v[i]), 1u);
         SINK = acc;
     }, N));

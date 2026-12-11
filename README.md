@@ -268,7 +268,7 @@ state. So a modulus that arrives in the input is not supported here — ask if a
 ### Speed
 Measured on this Mac (clang++ -O2, arm64; reproduce with `tests/bench_mod.cpp`):
 
-| operation | `mint<1000000007>` | plain `u64 % mod` |
+| operation | `mint<1000000007>` | plain `ull % mod` |
 |---|---|---|
 | add | 0.72 ns | — |
 | sub | 0.71 ns | — |
@@ -514,9 +514,10 @@ have short code not good code, I will call it with the correct parameters".
   path survives as an internal detail of `conv_arb`.
 - `conv_arb(a, b, mod)` — `vector<int>`, any prime `mod <= 2e9`, friendly or not.
 - `conv_ll(a, b)` — `vector<long long>`, the exact convolution. Every coefficient must fit in a
-  `long long` (it asserts otherwise), so this is for digit arrays and small coefficients, not for
+  `long long`; nothing checks that (the parameter guards were dropped on purpose), so a coefficient
+  past 2^63 comes back wrapped. It is for digit arrays and small coefficients, not for
   `min(n,m) = 10^5` with values near 10^9.
-- `conv_raw<MOD>(a, b)` — the bare transform pair on `vector<u32>`, if you want to reuse it.
+- `conv_raw<MOD>(a, b)` — the bare transform pair on `vector<ui>`, if you want to reuse it.
 - No small-input special case: every size goes through the transform. A lone 30x30 product costs
   ~2 µs instead of ~1 µs, which is not worth a branch in the hot path (and `poly`'s Newton steps, which
   are the only place tiny convolutions appear in bulk, measure the same either way).

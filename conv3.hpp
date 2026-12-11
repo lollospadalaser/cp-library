@@ -6,7 +6,9 @@
 //     min(|a|,|b|) up to ~10^7) and   |a| + |b| - 1 <= 2^23.
 //     Negative coefficients are handled: the CRT residue is mapped back into (-total/2, total/2].
 //   conv_ll(a, b): exact integer convolution, no modulus; every result coefficient must fit in a
-//     long long. Use it to multiply big integers given as digit arrays.
+//     long long (9.2e18). Nothing guards that — a bigger coefficient comes back wrapped — so it is
+//     for digit arrays and small coefficients, not for min(n,m) = 1e5 with values near 1e9.
+//     The CRT itself is unique only while |coefficient| < total()/2 ~ 3.9e25, far past that bound.
 //   e.g.  auto c = conv_arb(a, b, 1000000007);      // a, b are vector<int>
 //         auto d = conv_ll(x, y);                   // x, y are vector<long long>
 // Three times the work of conv(): only pay for it when the modulus forces you to.
@@ -15,17 +17,17 @@
 #endif
 
 struct garner{                                // rebuild one exact coefficient from three residues
-	static const u32 P1 = 998244353, P2 = 167772161, P3 = 469762049;   // 2^23, 2^25, 2^26
-	u32 i12, i012;                            // P1^-1 mod P2, (P1*P2)^-1 mod P3
+	static const ui P1 = 998244353, P2 = 167772161, P3 = 469762049;   // 2^23, 2^25, 2^26
+	ui i12, i012;                            // P1^-1 mod P2, (P1*P2)^-1 mod P3
 
 	garner(){
 		i12 = pw(garner::P1 % P2, P2 - 2, P2);
-		i012 = pw(u32(u64(P1 % P3) * (P2 % P3) % P3), P3 - 2, P3);
+		i012 = pw(ui(ull(P1 % P3) * (P2 % P3) % P3), P3 - 2, P3);
 	}
-	__int128 operator()(u32 r1, u32 r2, u32 r3) const{
-		u64 t1 = u64((r2 + P2 - r1 % P2) % P2) * i12 % P2;
+	__int128 operator()(ui r1, ui r2, ui r3) const{
+		ull t1 = ull((r2 + P2 - r1 % P2) % P2) * i12 % P2;
 		__int128 x12 = (__int128)r1 + (__int128)P1 * t1;                 // exact, mod P1*P2
-		u64 t2 = u64(u32((r3 + P3 - u32(x12 % P3)) % P3)) * i012 % P3;
+		ull t2 = ull(ui((r3 + P3 - ui(x12 % P3)) % P3)) * i012 % P3;
 		return x12 + (__int128)P1 * P2 * t2;                             // exact, mod P1*P2*P3
 	}
 	static __int128 total(){ return (__int128)P1 * P2 * P3; }             // the modulus of the CRT
@@ -36,14 +38,14 @@ struct garner{                                // rebuild one exact coefficient f
 
 namespace conv_detail{
 // values -> residues modulo the three NTT primes (sign-correct)
-inline void residues(const vector<long long> &v, vector<u32> &r1, vector<u32> &r2, vector<u32> &r3){
+inline void residues(const vector<long long> &v, vector<ui> &r1, vector<ui> &r2, vector<ui> &r3){
 	r1.assign(sz(v), 0), r2.assign(sz(v), 0), r3.assign(sz(v), 0);
 	rep(i, sz(v)){
 		long long x = v[i];
 		long long a = x % (long long)garner::P1, b = x % (long long)garner::P2, c = x % (long long)garner::P3;
-		r1[i] = u32(a < 0 ? a + garner::P1 : a);
-		r2[i] = u32(b < 0 ? b + garner::P2 : b);
-		r3[i] = u32(c < 0 ? c + garner::P3 : c);
+		r1[i] = ui(a < 0 ? a + garner::P1 : a);
+		r2[i] = ui(b < 0 ? b + garner::P2 : b);
+		r3[i] = ui(c < 0 ? c + garner::P3 : c);
 	}
 }
 }  // namespace conv_detail
@@ -52,11 +54,11 @@ namespace conv_detail {
 // One NTT under a compile-time modulus: the friendly-prime fast path of conv_arb. This used to be the
 // public conv(a, b, mod) overload; it only ever worked for these five primes, so it is an internal
 // detail now instead of a function that aborts on anything else.
-template<u32 MOD> vector<int> friendly(const vector<int> &a, const vector<int> &b){
+template<ui MOD> vector<int> friendly(const vector<int> &a, const vector<int> &b){
 	const int m = int(MOD);
-	vector<u32> x(sz(a)), y(sz(b));
-	rep(i, sz(a)) x[i] = u32((a[i] % m + m) % m);
-	rep(i, sz(b)) y[i] = u32((b[i] % m + m) % m);
+	vector<ui> x(sz(a)), y(sz(b));
+	rep(i, sz(a)) x[i] = ui((a[i] % m + m) % m);
+	rep(i, sz(b)) y[i] = ui((b[i] % m + m) % m);
 	auto c = conv_raw<MOD>(x, y);
 	return vector<int>(c.begin(), c.end());
 }
@@ -75,7 +77,7 @@ inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long lon
 	if(mod == 754974721) return conv_detail::friendly<754974721>(a, b);
 	if(mod == 1004535809) return conv_detail::friendly<1004535809>(a, b);
 	vector<long long> x(a.begin(), a.end()), y(b.begin(), b.end());
-	vector<u32> a1, a2, a3, b1, b2, b3;
+	vector<ui> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(x, a1, a2, a3);
 	conv_detail::residues(y, b1, b2, b3);
 	auto c1 = conv_raw<garner::P1>(a1, b1);
@@ -94,7 +96,7 @@ inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long lon
 // Exact integer convolution (no modulus).
 inline vector<long long> conv_ll(const vector<long long> &a, const vector<long long> &b){
 	if(a.empty() || b.empty()) return {};
-	vector<u32> a1, a2, a3, b1, b2, b3;
+	vector<ui> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(a, a1, a2, a3);
 	conv_detail::residues(b, b1, b2, b3);
 	auto c1 = conv_raw<garner::P1>(a1, b1);

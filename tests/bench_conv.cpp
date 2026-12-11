@@ -27,18 +27,18 @@ static double ms_best3(const function<void()> &f){
 
 // ---- reference: radix-2 Cooley-Tukey with bit reversal and one precomputed twiddle table ----
 namespace ref {
-const u32 MOD = 998244353, G = 3;
-inline u32 mul(u32 a, u32 b){ return u32(u64(a) * b % MOD); }
-inline u32 pw(u32 a, u64 e){ u64 r = 1, b = a; while (e){ if (e & 1) r = r * b % MOD; b = b * b % MOD, e >>= 1; } return u32(r); }
-static vector<u32> roots;
+const ui MOD = 998244353, G = 3;
+inline ui mul(ui a, ui b){ return ui(ull(a) * b % MOD); }
+inline ui pw(ui a, ull e){ ull r = 1, b = a; while (e){ if (e & 1) r = r * b % MOD; b = b * b % MOD, e >>= 1; } return ui(r); }
+static vector<ui> roots;
 static int roots_n = 0;
 static void build(int n){
     if (roots_n == n) return;
     roots_n = n, roots.assign(n, 1);
-    u32 w = pw(G, (MOD - 1) / n);
+    ui w = pw(G, (MOD - 1) / n);
     for (int i = 1; i < n; i++) roots[i] = mul(roots[i - 1], w);
 }
-static void ntt(vector<u32> &a, bool inv){
+static void ntt(vector<ui> &a, bool inv){
     int n = int(a.size());
     build(n);
     for (int i = 1, j = 0; i < n; i++) {
@@ -52,28 +52,28 @@ static void ntt(vector<u32> &a, bool inv){
         int half = len >> 1, stride = n / len;
         for (int i = 0; i < n; i += len)
             for (int j = 0; j < half; j++) {
-                u32 t = inv ? roots[(n - j * stride) & mask] : roots[j * stride];
-                u32 u = a[i + j], v = mul(a[i + j + half], t);
-                u32 x = u + v;
+                ui t = inv ? roots[(n - j * stride) & mask] : roots[j * stride];
+                ui u = a[i + j], v = mul(a[i + j + half], t);
+                ui x = u + v;
                 if (x >= MOD) x -= MOD;
                 a[i + j] = x;
                 a[i + j + half] = u >= v ? u - v : u + MOD - v;
             }
     }
     if (inv) {
-        u32 ninv = pw(n, MOD - 2);
-        for (u32 &x : a) x = mul(x, ninv);
+        ui ninv = pw(n, MOD - 2);
+        for (ui &x : a) x = mul(x, ninv);
     }
 }
-static vector<u32> convolution(const vector<u32> &a, const vector<u32> &b){
+static vector<ui> convolution(const vector<ui> &a, const vector<ui> &b){
     int n = int(a.size()), m = int(b.size()), z = 1;
     while (z < n + m - 1) z <<= 1;
-    vector<u32> fa(z), fb(z);
+    vector<ui> fa(z), fb(z);
     copy(a.begin(), a.end(), fa.begin()), copy(b.begin(), b.end(), fb.begin());
     ntt(fa, false), ntt(fb, false);
     for (int i = 0; i < z; i++) fa[i] = mul(fa[i], fb[i]);
     ntt(fa, true);
-    return vector<u32>(fa.begin(), fa.begin() + n + m - 1);
+    return vector<ui>(fa.begin(), fa.begin() + n + m - 1);
 }
 }  // namespace ref
 
@@ -93,10 +93,10 @@ int main(){
         for (int &x : a) x = int(rng() % 998244353);
         for (int &x : b) x = int(rng() % 998244353);
         auto c1 = conv_arb(a, b, 998244353);
-        vector<u32> ua(a.begin(), a.end()), ub(b.begin(), b.end());
+        vector<ui> ua(a.begin(), a.end()), ub(b.begin(), b.end());
         auto c2 = ref::convolution(ua, ub);
         bool same = c1.size() == c2.size();
-        for (size_t i = 0; same && i < c1.size(); i++) same = u32(c1[i]) == c2[i];
+        for (size_t i = 0; same && i < c1.size(); i++) same = ui(c1[i]) == c2[i];
 
         double t_ours = ms_best3([&] { SINK = conv_arb(a, b, 998244353)[n / 2]; });
         double t_ref = ms_best3([&] { SINK = ref::convolution(ua, ub)[n / 2]; });

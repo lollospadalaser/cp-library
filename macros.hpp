@@ -36,3 +36,8 @@ using vpi = vector<pi>;
 using vb = vector<bool>;
 using vc = vector<char>;
 using vs = vector<string>;
+// The two unsigned aliases the template already declares. Library headers use these names
+// (never u32/u64), and a redundant alias to the same type is legal, so a solution that opens
+// with its own typedefs compiles whether or not it includes this file first.
+using ull = unsigned long long;
+using ui = unsigned int;
