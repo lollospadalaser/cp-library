@@ -5,8 +5,6 @@
 //   e.g.  auto c = conv(a, b);               // vector<mint<998244353>>, 4 13 22 15 for {1,2,3} * {4,5}
 //         runtime modulus, any prime:  conv_arb(a, b, mod) in conv3.hpp
 // Radix-2 with bit reversal and cached twiddles, the textbook version.
-#include <algorithm>
-#include <vector>
 #include "mint.hpp"
 #include "macros.hpp"
 using namespace std;
@@ -24,9 +22,9 @@ inline ui pw(ui a, ull e, ui m){
 
 template <ui MOD>
 static void ntt(vector<ui> &a){                    // forward transform, twiddles cached per size
-	int n = (int)a.size();
+	int n = a.size();
 	static vector<ui> rt;
-	if((int)rt.size() != n){
+	if(rt.size() != n){
 		rt.assign(n, 1);
 		ui g = 2;
 		while(pw(g, (MOD - 1) / 2, MOD) == 1)
@@ -53,7 +51,7 @@ static void ntt(vector<ui> &a){                    // forward transform, twiddle
 
 template <ui MOD>
 vector<ui> conv_raw(vector<ui> a, vector<ui> b){
-	int n = (int)a.size(), m = (int)b.size();
+	int n = a.size(), m = b.size();
 	if(!n || !m) return {};
 	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));      // next power of two >= n+m-1
 	a.resize(z), b.resize(z);
@@ -69,12 +67,12 @@ vector<ui> conv_raw(vector<ui> a, vector<ui> b){
 
 template <int P>
 vector<mint<P>> conv(const vector<mint<P>> &a, const vector<mint<P>> &b){
-	int n = (int)a.size(), m = (int)b.size();
+	int n = a.size(), m = b.size();
 	vector<ui> x(n), y(m);
 	rep(i, n) x[i] = a[i].x;
 	rep(i, m) y[i] = b[i].x;
 	auto c = conv_raw<ui(P)>(x, y);
-	int k = (int)c.size();
+	int k = c.size();
 	vector<mint<P>> r(k);
 	rep(i, k) r[i] = mint<P>::raw(c[i]);
 	return r;

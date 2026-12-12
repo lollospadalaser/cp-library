@@ -31,7 +31,10 @@ deleted without touching the rest.
 | `tests/` | — | stress tests (random ops vs a brute-force reference) and benchmarks |
 
 **Using it:** `#include "seg.hpp"` / `#include "lazy_seg.hpp"` / `#include "mint.hpp"` (compile with
-`-I <this folder>`), or paste the file contents into your contest file. C++17 or later.
+`-I <this folder>`), or paste the file contents into your contest file. C++17 or later. `macros.hpp`
+is the only file that includes anything of the standard library (`<bits/stdc++.h>`, i.e. `CPLUS_INCLUDE_PATH`
+or `-isystem ~/Desktop/Programmi/C++` on this Mac); every other header imports just `macros.hpp` and its
+siblings, so a header is always one file plus the prelude.
 
 ## Segment tree (seg.hpp, lazy_seg.hpp)
 

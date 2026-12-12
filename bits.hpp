@@ -4,7 +4,6 @@
 //   first m bits. Every bitwise operator works on all words, so cost is O(N/64) per operation.
 //   e.g.  bits<1001> S;  S.set(3);  S |= M;  S = X & ~(X - (S << 1 | bits<1001>(1)));  S.count();
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
-#include <string>
 #include "macros.hpp"
 
 template <int N>
@@ -18,7 +17,7 @@ struct bits {
 	bits() = default;
 	bits(unsigned long long v){ w[0] = v & LAST; }
 	explicit bits(const string &s){                                                     // optional
-		for(int i = 0; i < (int)s.size() && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
+		for(int i = 0; i < s.size() && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
 	}
 
 

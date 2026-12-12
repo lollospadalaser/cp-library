@@ -1,7 +1,6 @@
 #pragma once
 // dsu.hpp — disjoint set union, union by size + path compression.  dsu d(n); d.find(v); d.merge(a, b);
 #include "macros.hpp"
-#include <numeric>
 
 struct dsu{
 	vector<int> p, s;                    // p = parent, s = component size

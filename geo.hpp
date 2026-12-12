@@ -6,8 +6,6 @@
 //   pt is an integer point; line is a normalised line a*x + b*y + c = 0; qpt is an exact rational point.
 //   Constructions that are irrational by nature (circle-line, angles, distances) belong to geo_extra.hpp.
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
-#include <algorithm>
-#include <vector>
 #include "macros.hpp"
 using i128 = __int128_t;
 
@@ -128,7 +126,7 @@ inline bool line_inter(const line &l, const line &m, qpt &out){
 // the loop so no modulo is needed per edge.
 inline i128 area2(const vector<pt> &p){
 	i128 s = 0;
-	int n = (int)p.size();
+	int n = p.size();
 	rep(i, n - 1) s += p[i].cross(p[i + 1]);
 	return p.empty() ? 0 : s + p.back().cross(p[0]);
 }
@@ -140,7 +138,7 @@ inline i128 area2(const vector<pt> &p){
 inline vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 	sort(all(p));
 	p.erase(unique(all(p)), p.end());
-	int n = (int)p.size();
+	int n = p.size();
 	if(n < 3) return p;
 	bool flat = true;
 	for(int i = 2; i < n && flat; i++) flat = orient(p[0], p[1], p[i]) == 0;
@@ -164,7 +162,7 @@ inline vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 // horizontal edges are counted exactly once and vertices need no special case. One cross per edge, reused
 // by the boundary test and by the side test (no modulo, no second cross).
 inline int in_poly(const vector<pt> &poly, const pt &p){
-	int n = (int)poly.size(), cnt = 0;
+	int n = poly.size(), cnt = 0;
 	for(int i = 0, j = n - 1; i < n; j = i++){
 		const pt &a = poly[j], &b = poly[i];
 		i128 cr = (b - a).cross(p - a);

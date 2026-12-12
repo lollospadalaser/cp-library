@@ -10,7 +10,6 @@
 //   id() = do-nothing tag;  compose = combine two pending tags;  e() = empty-range summary;
 //   map = how a pending tag changes a node's summary. Everything else: see README.md.
 // Members marked "optional" can be deleted if unused.
-#include <algorithm>
 #include "macros.hpp"
 
 template<class info, class tag>
@@ -26,7 +25,7 @@ struct lazyseg{
 		t.assign(2 * size, info::e());
 		z.assign(size, tag::id());
 	}
-	lazyseg(const vector<info> &a) : lazyseg((int)a.size()){
+	lazyseg(const vector<info> &a) : lazyseg(a.size()){
 		rep(i, n)
 			t[size + i] = a[i];
 		for(int k = size - 1; k >= 1; k--)

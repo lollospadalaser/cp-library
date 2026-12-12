@@ -1,18 +1,15 @@
 #pragma once
 // Shared contest prelude: the macros/typedefs Lollo's template already defines, so library headers can
 // use them without re-declaring them. Everything is #ifndef-guarded.
+// This is the only standard include a header needs: <bits/stdc++.h> covers the whole library, so the
+// other headers import nothing but this file and their siblings.
 // Deliberately NOT here: `f`/`s` — they shadow every local and loop variable (that is exactly why
 // benq's EulerPath cannot be built with his own prelude), and `sz` — the template does not define it,
-// so headers write (int)v.size() / v.n() instead.
+// so headers write v.size() / v.n() instead.
 // `all`/`allr` ARE here, so a member named all() can never be called again in a file that includes
-// this: bits.hpp names its predicate full() for that reason, not all(). <bitset> is pulled in FIRST for
-// the same reason: libc++'s <iostream> includes it, and the macro would rewrite its all() member, so
-// without this line the include order would matter.
-#include <bitset>
-#include <limits>
-#include <string>
-#include <utility>
-#include <vector>
+// this: bits.hpp names its predicate full() for that reason, not all(). <bits/stdc++.h> has already
+// pulled <bitset> in before the macro exists, so the include order does not matter.
+#include <bits/stdc++.h>
 using namespace std;
 
 #ifndef rep

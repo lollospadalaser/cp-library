@@ -5,11 +5,10 @@
 //   vector<ll> c = xor_conv(a, b);      // c[k] = sum over x xor y == k of a[x]*b[y]
 // Both inputs are zero-padded to the next power of two; the result has that length. Values must fit
 // in 64 bits: entries grow like sum(a)*sum(b), so keep the inputs small or reduce them yourself.
-#include <vector>
 #include "macros.hpp"
 
 inline void wht(vector<ll> &a){                 // in place, self-inverse up to the factor size()
-	int n = (int)a.size();
+	int n = a.size();
 	for(int len = 1; len < n; len <<= 1)
 		for(int i = 0; i < n; i += len << 1)
 			rep(j, len){
@@ -22,7 +21,7 @@ inline void wht(vector<ll> &a){                 // in place, self-inverse up to 
 inline vector<ll> xor_conv(vector<ll> a, vector<ll> b){
 	if(a.empty() || b.empty()) return {};
 	int n = 1;
-	while(n < (int)(a.size() + b.size()) - 1) n <<= 1;
+	while(n < a.size() + b.size() - 1) n <<= 1;
 	a.resize(n), b.resize(n);
 	wht(a), wht(b);
 	rep(i, n) a[i] *= b[i];

@@ -6,7 +6,6 @@
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
 // Same skeleton as lazy_seg.hpp, which only adds the tag bookkeeping: same members, same ctors,
 // same method order (set, get, prod, all_prod, max_right, min_left).
-#include <algorithm>
 #include "macros.hpp"
 
 template<class info>
@@ -21,7 +20,7 @@ struct segtree{
 			size <<= 1;
 		t.assign(2 * size, info::e());
 	}
-	segtree(const vector<info> &a) : segtree((int)a.size()){
+	segtree(const vector<info> &a) : segtree(a.size()){
 		rep(i, n)
 			t[size + i] = a[i];
 		for(int i = size - 1; i >= 1; i--)

@@ -21,8 +21,6 @@
 
 //min vertex cover for bipartite = !incut(L) ∪ incut(R)
 //max antichain = nodes not in the vertex cover of the splitted graph
-#include <algorithm>
-#include <vector>
 #include "macros.hpp"
 
 struct dinic {
@@ -32,7 +30,7 @@ struct dinic {
 
 	dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n){}
 	int addEdge(int u, int v, F c, F rc = 0){          // rc > 0: undirected edge / Gomory-Hu
-		int i = (int)es.size();
+		int i = es.size();
 		g[u].pb(i), es.pb({v, c, c});
 		g[v].pb(i + 1), es.pb({u, rc, rc});
 		return i;
@@ -40,7 +38,7 @@ struct dinic {
 	bool bfs(int s, int t, F w){                       // w = smallest residual a phase may use
 		lvl.assign(n, -1), ptr.assign(n, 0), lvl[s] = 0;
 		vi q{s};
-		rep(i, (int)q.size())
+		rep(i, q.size())
 			for(int id : g[q[i]]){
 				E &e = es[id];
 				if(lvl[e.to] < 0 && e.c >= w) lvl[e.to] = lvl[q[i]] + 1, q.pb(e.to);
@@ -49,7 +47,7 @@ struct dinic {
 	}
 	F dfs(int v, int t, F f){
 		if(v == t) return f;
-		for(int &i = ptr[v]; i < (int)g[v].size(); i++){
+		for(int &i = ptr[v]; i < g[v].size(); i++){
 			int id = g[v][i]; E &e = es[id];
 			if(lvl[e.to] != lvl[v] + 1 || e.c == 0) continue;
 			if(F d = dfs(e.to, t, min(f, e.c))){

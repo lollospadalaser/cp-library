@@ -5,8 +5,6 @@
 //   poly3 a({1, 2, 3}, 1000000007);  a.inv(n)  a.pow(k, n)
 // All operations stay in [0, m); mixing two objects with different m is a caller bug, and every
 // integ needs n < m (every coefficient index must be invertible); it aborts otherwise.
-#include <cstdlib>
-#include <utility>
 #include "conv3.hpp"
 #include "macros.hpp"
 
@@ -19,7 +17,7 @@ struct poly3 : vector<int>{
 	int m;
 	explicit poly3(int mod) : m(mod){}
 	poly3(const vector<int> &v, int mod) : vector<int>(v), m(mod){}
-	int n() const{ return (int)this->size(); }
+	int n() const{ return this->size(); }
 	poly3 modxk(int k) const{ return poly3(vector<int>(begin(), begin() + min(n(), k)), m); }
 	poly3 trim() const{
 		poly3 r = *this;
@@ -63,14 +61,14 @@ struct poly3 : vector<int>{
 	poly3 deriv() const{
 		poly3 r(vector<int>(max(n() - 1, 0)), m);
 		rep(i, n() - 1)
-			r[i] = p_mulm((*this)[i + 1], (int)((i + 1) % m), m);
+			r[i] = p_mulm((*this)[i + 1], (i + 1) % m, m);
 		return r;
 	}
 	poly3 integ() const{
 		if(n() >= m) abort();                            // coefficient i+1 must be invertible
 		poly3 r(vector<int>(n() + 1), m);
 		rep(i, n())
-			r[i + 1] = p_mulm((*this)[i], p_invm((int)((i + 1) % m), m), m);
+			r[i + 1] = p_mulm((*this)[i], p_invm((i + 1) % m, m), m);
 		return r;
 	}
 	// ---- optional: cut from here down if you do not use it ----

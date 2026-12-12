@@ -1,7 +1,4 @@
 #pragma once
-#include <chrono>
-#include <random>
-#include <type_traits>
 #include "mint.hpp"
 #include "macros.hpp"
 
@@ -25,9 +22,9 @@ template <int P = 1000000007, int Q = 1000000009> struct hashes {
 
 	u b;
 	vector<u> h, pw;
-	template <class T> hashes(const T &s) : b(rnd()), h((int)s.size() + 1), pw((int)s.size() + 1){
+	template <class T> hashes(const T &s) : b(rnd()), h(s.size() + 1), pw(s.size() + 1){
 		pw[0] = 1;
-		rep(i, (int)s.size()){
+		rep(i, s.size()){
 			h[i + 1] = h[i] * b + u((ull)(make_unsigned_t<typename T::value_type>)s[i]);
 			pw[i + 1] = pw[i] * b;
 		}

@@ -5,15 +5,13 @@
 #include "conv.hpp"
 #endif
 #include "macros.hpp"
-#include <utility>
-#include <vector>
 
 template<int P> struct poly : vector<mint<P>>{
 	using T = mint<P>;
 	using base = vector<T>;
 	using base::base;
 	poly(const base &v) : base(v){}
-	int n() const{ return (int)this->size(); }
+	int n() const{ return this->size(); }
 	poly modxk(int k) const{ return poly(this->begin(), this->begin() + min(n(), k)); }
 	poly trim() const{
 		poly r = *this;
