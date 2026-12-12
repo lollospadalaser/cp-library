@@ -7,7 +7,6 @@
 // Same skeleton as lazy_seg.hpp, which only adds the tag bookkeeping: same members, same ctors,
 // same method order (set, get, prod, all_prod, max_right, min_left).
 #include <algorithm>
-#include <cstdlib>
 #include "macros.hpp"
 
 template<class info>

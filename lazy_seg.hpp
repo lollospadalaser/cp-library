@@ -11,7 +11,6 @@
 //   map = how a pending tag changes a node's summary. Everything else: see README.md.
 // Members marked "optional" can be deleted if unused.
 #include <algorithm>
-#include <cstdlib>
 #include "macros.hpp"
 
 template<class info, class tag>

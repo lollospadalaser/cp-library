@@ -27,11 +27,11 @@ struct pt {
 	}
 	pt rot90() const{ return {-y, x}; }                                      // optional, rotates +90 deg
 };
-i128 dist2(const pt &a, const pt &b){               // optional
+inline i128 dist2(const pt &a, const pt &b){               // optional
 	return (b - a).len2();
 }
-int sgn(i128 v){ return (v > 0) - (v < 0); }
-ll lgcd(ll a, ll b){                         // gcd on int64: hardware %, use it wherever you can
+inline int sgn(i128 v){ return (v > 0) - (v < 0); }
+inline ll lgcd(ll a, ll b){                         // gcd on int64: hardware %, use it wherever you can
 	if(a < 0) a = -a;
 	if(b < 0) b = -b;
 	while(b){
@@ -41,7 +41,7 @@ ll lgcd(ll a, ll b){                         // gcd on int64: hardware %, use it
 	}
 	return a;
 }
-i128 igcd(i128 a, i128 b){                   // gcd on __int128: BINARY form, because 128-bit % is a
+inline i128 igcd(i128 a, i128 b){                   // gcd on __int128: BINARY form, because 128-bit % is a
 	if(a < 0) a = -a;                        // libcall (__modti3, ~10x a shift) and this is the hot part
 	if(b < 0) b = -b;                        // of line_inter: 745 -> 208 ns/op measured
 	if(!a || !b) return a | b;
@@ -61,15 +61,15 @@ i128 igcd(i128 a, i128 b){                   // gcd on __int128: BINARY form, be
 }
 
 // +1: c is to the LEFT of a->b (ccw), -1: right, 0: collinear. The one primitive everything else uses.
-int orient(const pt &a, const pt &b, const pt &c){ return sgn((b - a).cross(c - a)); }
+inline int orient(const pt &a, const pt &b, const pt &c){ return sgn((b - a).cross(c - a)); }
 
 // p on the CLOSED segment ab; a == b allowed. "on the line, and the angle apb is not acute" -- the bbox
 // test as one dot product instead of four comparisons.
-bool on_seg(const pt &a, const pt &b, const pt &p){ return (b - a).cross(p - a) == 0 && (a - p).dot(b - p) <= 0; }
+inline bool on_seg(const pt &a, const pt &b, const pt &p){ return (b - a).cross(p - a) == 0 && (a - p).dot(b - p) <= 0; }
 
 // 0: disjoint, 1: proper crossing, 2: touching / overlapping (an endpoint or a collinear chunk).
 // The four orientations are computed once; on_seg runs only when one of them is 0.
-int seg_int(const pt &a, const pt &b, const pt &c, const pt &d){
+inline int seg_int(const pt &a, const pt &b, const pt &c, const pt &d){
 	int o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
 	if(o1 * o2 < 0 && o3 * o4 < 0) return 1;
 	return (o1 == 0 && on_seg(a, b, c)) || (o2 == 0 && on_seg(a, b, d)) ||
@@ -80,28 +80,28 @@ int seg_int(const pt &a, const pt &b, const pt &c, const pt &d){
 // (b > 0, or b == 0 && c > 0). Two Lines are the same line iff their triples are equal.
 struct line { ll a = 0, b = 0, c = 0; };
 
-line norm_line(ll a, ll b, ll c){
+inline line norm_line(ll a, ll b, ll c){
 	ll g = lgcd(lgcd(a, b), c);                 // int64: the 128-bit gcd would cost ~30x more here
 	if(g > 1) a /= g, b /= g, c /= g;
 	if(a < 0 || (a == 0 && (b < 0 || (b == 0 && c < 0)))) a = -a, b = -b, c = -c;
 	return {a, b, c};
 }
-line line_of(const pt &p, const pt &q){            // through p and q
+inline line line_of(const pt &p, const pt &q){            // through p and q
 	ll a = q.y - p.y, b = p.x - q.x;
 	return norm_line(a, b, -(a * p.x + b * p.y));
 }
-line perp_bisector(const pt &p, const pt &q){      // locus of X with |X-p| = |X-q|
+inline line perp_bisector(const pt &p, const pt &q){      // locus of X with |X-p| = |X-q|
 	i128 c = (i128)p.x * p.x + (i128)p.y * p.y - (i128)q.x * q.x - (i128)q.y * q.y;
 	return norm_line(2 * (q.x - p.x), 2 * (q.y - p.y), (ll)c);
 }
-bool same_line(line l, line m){
+inline bool same_line(line l, line m){
 	l = norm_line(l.a, l.b, l.c), m = norm_line(m.a, m.b, m.c);
 	return l.a == m.a && l.b == m.b && l.c == m.c;
 }
 // optional: sign of the canonical expression a*x + b*y + c. Normalisation fixes the global sign, so this
 // is orient(p,q,X) or its NEGATIVE depending on the line -- it is the half-plane test, not "left of
 // p->q". Use orient(a,b,X) whenever you mean left/right of a directed line.
-int line_sgn(const line &l, const pt &p){ return sgn((i128)l.a * p.x + (i128)l.b * p.y + l.c); }
+inline int line_sgn(const line &l, const pt &p){ return sgn((i128)l.a * p.x + (i128)l.b * p.y + l.c); }
 
 struct qpt {                                        // exact point (x/d, y/d), d > 0, gcd(x,y,d) = 1
 	i128 x = 0, y = 0, d = 1;
@@ -113,7 +113,7 @@ struct qpt {                                        // exact point (x/d, y/d), d
 	}
 };
 // false <=> the lines are parallel (including identical). No division, no floating point.
-bool line_inter(const line &l, const line &m, qpt &out){
+inline bool line_inter(const line &l, const line &m, qpt &out){
 	i128 det = (i128)l.a * m.b - (i128)m.a * l.b;
 	if(det == 0) return false;
 	i128 x = (i128)l.b * m.c - (i128)m.b * l.c, y = (i128)m.a * l.c - (i128)l.a * m.c;
@@ -126,7 +126,7 @@ bool line_inter(const line &l, const line &m, qpt &out){
 // Doubled SIGNED area (shoelace). Positive for counter-clockwise. The accumulator is __int128, so a long
 // polygon (n * 2e18) is still exact where the usual ll accumulator wraps; the last term is hoisted out of
 // the loop so no modulo is needed per edge.
-i128 area2(const vector<pt> &p){
+inline i128 area2(const vector<pt> &p){
 	i128 s = 0;
 	int n = (int)p.size();
 	rep(i, n - 1) s += p[i].cross(p[i + 1]);
@@ -137,7 +137,7 @@ i128 area2(const vector<pt> &p){
 // keep_collinear = true keeps the points lying on the hull edges. Duplicates are removed, so < 3 distinct
 // points come back sorted. All-collinear input is a segment: its two endpoints, or every distinct point
 // in order when keep_collinear is set (the monotone chain would otherwise emit 2n-2 entries with repeats).
-vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
+inline vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 	sort(all(p));
 	p.erase(unique(all(p)), p.end());
 	int n = (int)p.size();
@@ -163,7 +163,7 @@ vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 // 0: outside, 1: strictly inside, 2: on the boundary. Ray to +x, half-open in y, so vertices and
 // horizontal edges are counted exactly once and vertices need no special case. One cross per edge, reused
 // by the boundary test and by the side test (no modulo, no second cross).
-int in_poly(const vector<pt> &poly, const pt &p){
+inline int in_poly(const vector<pt> &poly, const pt &p){
 	int n = (int)poly.size(), cnt = 0;
 	for(int i = 0, j = n - 1; i < n; j = i++){
 		const pt &a = poly[j], &b = poly[i];
@@ -175,7 +175,7 @@ int in_poly(const vector<pt> &poly, const pt &p){
 }
 
 // Sort by polar angle around o: counter-clockwise from the +x axis, ties (same ray) nearest first.
-void polar_sort(vector<pt> &v, const pt &o = pt()){                                // optional
+inline void polar_sort(vector<pt> &v, const pt &o = pt()){                                // optional
 	auto half = [&](const pt &p){ return (p.y - o.y) > 0 || ((p.y - o.y) == 0 && (p.x - o.x) > 0) ? 0 : 1; };
 	sort(all(v), [&](const pt &p, const pt &q){
 		int hp = half(p), hq = half(q);

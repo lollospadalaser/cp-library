@@ -4,8 +4,6 @@
 //   first m bits. Every bitwise operator works on all words, so cost is O(N/64) per operation.
 //   e.g.  bits<1001> S;  S.set(3);  S |= M;  S = X & ~(X - (S << 1 | bits<1001>(1)));  S.count();
 // Everything else: see README.md. Members marked "optional" can be deleted if unused.
-#include <cassert>
-#include <cstdlib>
 #include <string>
 #include "macros.hpp"
 
