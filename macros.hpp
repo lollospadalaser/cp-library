@@ -1,6 +1,6 @@
 #pragma once
-// Shared contest prelude: the macros/typedefs Lollo's template already defines, so library headers can
-// use them without re-declaring them. Everything is #ifndef-guarded.
+// Shared contest prelude: the macros/typedefs Lollo's template already defines, spelled exactly as it
+// spells them. #pragma once above means each is defined once per translation unit, so no #ifndef guards.
 // This is the only standard include a header needs: <bits/stdc++.h> covers the whole library, so the
 // other headers import nothing but this file and their siblings.
 // Deliberately NOT here: `f`/`s` — they shadow every local and loop variable (that is exactly why
@@ -12,45 +12,19 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#ifndef rep
 #define rep(i, x) for (int i = 0; i < (x); i++)
-#endif
-#ifndef reps
-#define reps(i, j, x) for (int i = (j); i < (x); i++)
-#endif
-#ifndef repp
-#define repp(i, x) for (int i = 1; i <= (x); i++)
-#endif
-#ifndef all
-#define all(a) (a).begin(), (a).end()
-#endif
-#ifndef allr
-#define allr(a) (a).rbegin(), (a).rend()
-#endif
-#ifndef pb
-#define pb push_back
-#endif
-#ifndef fi
-#define fi first
-#endif
-#ifndef se
-#define se second
-#endif
-#ifndef nl
-#define nl '\n'
-#endif
-#ifndef maxint
+#define reps(i,j,x) for(int i=(j);i<(x);i++)
+#define repp(i,x) for(int i = 1; i <= (x); i++)
+#define all(a) a.begin(),a.end()
+#define allr(a) a.rbegin(),a.rend()
 #define maxint numeric_limits<int>::max()
-#endif
-#ifndef minint
 #define minint numeric_limits<int>::min()
-#endif
-#ifndef maxll
 #define maxll numeric_limits<ll>::max()
-#endif
-#ifndef minll
 #define minll numeric_limits<ll>::min()
-#endif
+#define nl '\n'
+#define fi first
+#define se second
+#define pb push_back
 
 using ll = long long;
 using vi = vector<int>;
