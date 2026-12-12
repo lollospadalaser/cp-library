@@ -19,23 +19,21 @@
 // on an 8 MB stack at -O2 (87 128 at -O1, 74 679 at -O0), i.e. V <= 1e5 at -O2 locally and any V on a
 // judge (Codeforces 256 MB, AtCoder 1 GB, Kattis/DOMjudge unlimited).
 
-//min vertex cover for bipartite = !incut(L) ∪ incut(R)
-//max antichain = nodes not in the vertex cover of the splitted graph
 #include "macros.hpp"
 
 struct dinic {
 	using F = long long;
-	struct E { int to; F c, oc; };      // c = residual capacity, oc = original capacity
+	struct E { int to; F c, oc; };
 	int n; vector<E> es; vvi g; vi lvl, ptr;
 
 	dinic(int n) : n(n), g(n), lvl(n, -1), ptr(n){}
-	int addEdge(int u, int v, F c, F rc = 0){          // rc > 0: undirected edge / Gomory-Hu
+	int addEdge(int u, int v, F c, F rc = 0){
 		int i = es.size();
 		g[u].pb(i), es.pb({v, c, c});
 		g[v].pb(i + 1), es.pb({u, rc, rc});
 		return i;
 	}
-	bool bfs(int s, int t, F w){                       // w = smallest residual a phase may use
+	bool bfs(int s, int t, F w){
 		lvl.assign(n, -1), ptr.assign(n, 0), lvl[s] = 0;
 		vi q{s};
 		rep(i, q.size())
@@ -58,21 +56,21 @@ struct dinic {
 		return 0;
 	}
 	F calc(int s, int t, F lim = maxll, bool scale = false){
-		if(s == t) return 0;                           // otherwise dfs(s) returns the limit
+		if(s == t) return 0;
 		F hi = 1, tot = 0;
 		if(scale) for(auto &e : es) hi = max(hi, e.c);
 		for(int L = scale ? 63 - __builtin_clzll(hi) : 0; L >= 0; L--)
-			while(tot < lim && bfs(s, t, F(1) << L))        // tot < lim: bfs must never spin
-				while(F d = dfs(s, t, lim - tot)) tot += d; // blocking flow of this phase
+			while(tot < lim && bfs(s, t, F(1) << L))
+				while(F d = dfs(s, t, lim - tot)) tot += d;
 		return tot;
 	}
-	F flow(int id){     // optional
+	F flow(int id){ // optional
 		return es[id].oc - es[id].c;
 	}
-	bool inCut(int v){           // optional
+	bool inCut(int v){ // optional
 		return lvl[v] >= 0;
 	}
-	void reset(){  // optional
+	void reset(){ // optional
 		lvl.assign(n, -1);
 		for(auto &e : es) e.c = e.oc;
 	}

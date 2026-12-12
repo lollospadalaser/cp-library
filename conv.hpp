@@ -1,10 +1,5 @@
 #pragma once
-// conv.hpp — contest edition, SHORT. Convolution (polynomial multiplication) modulo a friendly prime.
-//   Friendly = 2^k divides P-1 with 2^k >= |a| + |b| - 1. 998244353 = 119*2^23 + 1 (up to 2^23),
-//   167772161, 469762049, 754974721, 1004535809 also work; 1e9+7 does NOT — that is conv3.hpp.
-//   e.g.  auto c = conv(a, b);               // vector<mint<998244353>>, 4 13 22 15 for {1,2,3} * {4,5}
-//         runtime modulus, any prime:  conv_arb(a, b, mod) in conv3.hpp
-// Radix-2 with bit reversal and cached twiddles, the textbook version.
+// NTT convolution modulo a friendly prime: 998244353, 167772161, 469762049, 754974721, 1004535809.
 #include "mint.hpp"
 #include "macros.hpp"
 using namespace std;
@@ -21,18 +16,18 @@ inline ui pw(ui a, ull e, ui m){
 }
 
 template <ui MOD>
-static void ntt(vector<ui> &a){                    // forward transform, twiddles cached per size
+static void ntt(vector<ui> &a){
 	int n = a.size();
 	static vector<ui> rt;
 	if(rt.size() != n){
 		rt.assign(n, 1);
 		ui g = 2;
 		while(pw(g, (MOD - 1) / 2, MOD) == 1)
-			g++;                                     // order of g keeps the full 2-part
+			g++;
 		ui w = pw(g, (MOD - 1) / n, MOD);
 		reps(i, 1, n) rt[i] = ui(ull(rt[i - 1]) * w % MOD);
 	}
-	for(int i = 1, j = 0; i < n; i++){               // bit-reversal permutation
+	for(int i = 1, j = 0; i < n; i++){
 		int b = n >> 1;
 		for(; j & b; b >>= 1)
 			j ^= b;
@@ -53,11 +48,11 @@ template <ui MOD>
 vector<ui> conv_raw(vector<ui> a, vector<ui> b){
 	int n = a.size(), m = b.size();
 	if(!n || !m) return {};
-	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));      // next power of two >= n+m-1
+	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));
 	a.resize(z), b.resize(z);
 	ntt<MOD>(a), ntt<MOD>(b);
 	rep(i, z) a[i] = ui(ull(a[i]) * b[i] % MOD);
-	reverse(1 + a.begin(), a.end());               // inverse = reverse, forward, scale
+	reverse(1 + a.begin(), a.end());
 	ntt<MOD>(a);
 	ui iz = pw(ui(z), MOD - 2, MOD);
 	a.resize(n + m - 1);

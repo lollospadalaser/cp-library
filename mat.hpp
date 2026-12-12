@@ -12,10 +12,10 @@ template <int N, class T = mint<>>
 struct mat {
 	T a[N][N]{};
 
-	constexpr T *operator[](int i){                        // optional
+	constexpr T *operator[](int i){ // optional
 		return a[i];
 	}
-	constexpr const T *operator[](int i) const{            // optional
+	constexpr const T *operator[](int i) const{ // optional
 		return a[i];
 	}
 	static constexpr mat id(){
@@ -32,17 +32,17 @@ struct mat {
 		return c;
 	}
 	constexpr mat &operator*=(const mat &o){ return *this = *this * o; }
-	constexpr mat operator+(const mat &o) const{                          // optional
+	constexpr mat operator+(const mat &o) const{ // optional
 		mat c;
 		rep(i, N) rep(j, N) c.a[i][j] = a[i][j] + o.a[i][j];
 		return c;
 	}
-	constexpr mat operator-(const mat &o) const{                          // optional
+	constexpr mat operator-(const mat &o) const{ // optional
 		mat c;
 		rep(i, N) rep(j, N) c.a[i][j] = a[i][j] - o.a[i][j];
 		return c;
 	}
-	constexpr mat tran() const{                                           // optional
+	constexpr mat tran() const{ // optional
 		mat c;
 		rep(i, N) rep(j, N) c.a[i][j] = a[j][i];
 		return c;

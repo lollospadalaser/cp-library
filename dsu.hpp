@@ -3,7 +3,7 @@
 #include "macros.hpp"
 
 struct dsu{
-	vector<int> p, s;                    // p = parent, s = component size
+	vector<int> p, s;
 	dsu(int n) : p(n), s(n, 1){ iota(all(p), 0); }
 	int find(int v){ return p[v] == v ? v : p[v] = find(p[v]); }
 	void merge(int a, int b){

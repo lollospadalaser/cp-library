@@ -16,7 +16,6 @@ template <int P, int Q> struct hpair {
 	friend bool operator!=(hpair x, hpair y){ return !(x == y); }
 };
 
-// Elements: string / vc / vi, values non-negative and below BOTH moduli. Query: get(l, r) on [l, r).
 template <int P = 1000000007, int Q = 1000000009> struct hashes {
 	using u = hpair<P, Q>;
 
@@ -30,7 +29,7 @@ template <int P = 1000000007, int Q = 1000000009> struct hashes {
 		}
 	}
 	hashes(const char *s) : hashes(string(s)){}
-	u get(int l, int r) const{ return h[r] - h[l] * pw[r - l]; } // [l, r)
+	u get(int l, int r) const{ return h[r] - h[l] * pw[r - l]; }
 	static u rnd(){
 		static u v = []{
 			mt19937_64 g(chrono::steady_clock::now().time_since_epoch().count());

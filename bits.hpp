@@ -9,19 +9,18 @@
 template <int N>
 struct bits {
 	static constexpr int W = (N + 63) / 64;
-	static constexpr unsigned long long LAST = ~0ull >> ((64 - (N - 1) % 64 - 1) & 63);   // valid bits in word W-1
+	static constexpr unsigned long long LAST = ~0ull >> ((64 - (N - 1) % 64 - 1) & 63);
 	using ull = unsigned long long;
 
 	unsigned long long w[W]{};
 
 	bits() = default;
 	bits(unsigned long long v){ w[0] = v & LAST; }
-	explicit bits(const string &s){                                                     // optional
+	explicit bits(const string &s){ // optional
 		for(int i = 0; i < s.size() && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
 	}
 
-
-	bool operator[](int i) const{         // optional
+	bool operator[](int i) const{ // optional
 		return (w[i >> 6] >> (i & 63)) & 1ull;
 	}
 	bool test(int i) const{
@@ -47,7 +46,7 @@ struct bits {
 		rep(i, W) w[i] = ~w[i];
 		w[W - 1] &= LAST;
 	}
-	void trim(int m){                                                                       // optional
+	void trim(int m){ // optional
 		int k = m >> 6, b = m & 63;
 		reps(i, k + (b ? 1 : 0), W) w[i] = 0;
 		if(b) w[k] &= ~0ull >> (64 - b);
@@ -144,12 +143,12 @@ struct bits {
 		return false;
 	}
 	bool none() const{ return !any(); }
-	bool full() const{ return count() == N; }            // named full, not all: macros.hpp defines all()
-	int find_first() const{                                                                 // optional
+	bool full() const{ return count() == N; }
+	int find_first() const{ // optional
 		rep(i, W) if(w[i]) return i * 64 + __builtin_ctzll(w[i]);
 		return N;
 	}
-	int find_next(int i) const{                                                             // optional
+	int find_next(int i) const{ // optional
 		int p = i + 1;
 		if(p >= N) return N;
 		int k = p >> 6;
@@ -160,7 +159,7 @@ struct bits {
 			t = w[k];
 		}
 	}
-	string to_string() const{                                                               // optional
+	string to_string() const{ // optional
 		string s(N, '0');
 		rep(i, N) if((w[i >> 6] >> (i & 63)) & 1ull) s[N - 1 - i] = '1';
 		return s;

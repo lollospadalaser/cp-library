@@ -14,11 +14,11 @@
 
 template<class info, class tag>
 struct lazyseg{
-	int n, size, lg;                // seg.hpp has n, size; lg = log2(size), the depth of the push paths
+	int n, size, lg;
 	vector<info> t;
-	vector<tag> z;                  // t[1] = root, t[size + i] = element i, z[k] = pending tag of node k < size
+	vector<tag> z;
 
-	lazyseg(int n) : n(n){                                                          // optional
+	lazyseg(int n) : n(n){ // optional
 		size = 1, lg = 0;
 		while(size < n)
 			size <<= 1, lg++;
@@ -32,7 +32,6 @@ struct lazyseg{
 			update(k);
 	}
 
-	// ---- the six helpers seg.hpp does not have: they keep the pending tags consistent ----
 	void update(int k){ t[k] = t[k << 1] + t[k << 1 | 1]; }
 	void app(int k, int l, int w, const tag &f){
 		t[k] = info::map(f, t[k], l, l + w);
@@ -73,16 +72,15 @@ struct lazyseg{
 		}
 	}
 
-	// ---- from here down: same order and signatures as seg.hpp, with a push of the visited paths ----
-	void set(int p, const info &x){                                                 // optional
+	void set(int p, const info &x){ // optional
 		p += size, push_path(p), t[p] = x;
 		repp(i, lg)
 			update(p >> i);
 	}
-	info get(int p){                                                                // optional
+	info get(int p){ // optional
 		return prod(p, p + 1);
 	}
-	info prod(int l, int r){                                  // [l, r); pushes pending tags
+	info prod(int l, int r){
 		l = max(l, 0), r = min(r, n);
 		if(l >= r)
 			return info::e();
@@ -97,9 +95,9 @@ struct lazyseg{
 		}
 		return a + b;
 	}
-	info all_prod() const{ return t[1]; }                                           // optional
+	info all_prod() const{ return t[1]; } // optional
 
-	template<class F> int max_right(int l, F f){                                    // optional
+	template<class F> int max_right(int l, F f){ // optional
 		if(l < 0)
 			l = 0;
 		if(l >= n)
@@ -122,7 +120,7 @@ struct lazyseg{
 		} while((p & -p) != p);
 		return n;
 	}
-	template<class F> int min_left(int r, F f){                                     // optional
+	template<class F> int min_left(int r, F f){ // optional
 		if(r > n)
 			r = n;
 		if(r <= 0)
@@ -147,7 +145,6 @@ struct lazyseg{
 		return 0;
 	}
 
-	// ---- what seg.hpp does not have at all: a tag applied to a range ----
 	void apply(int l, int r, const tag &f){
 		l = max(l, 0), r = min(r, n);
 		if(l >= r)
@@ -163,7 +160,7 @@ struct lazyseg{
 		}
 		pull_range(l0, r0);
 	}
-	void apply(int p, const tag &f){                                                // optional
+	void apply(int p, const tag &f){ // optional
 		p += size, push_path(p), t[p] = info::map(f, t[p], p - size, p - size + 1);
 		repp(i, lg)
 			update(p >> i);

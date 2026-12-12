@@ -17,10 +17,10 @@ struct mint {
 	}
 
 	static constexpr int mod(){ return P; }
-	constexpr int val() const{                                        // optional
+	constexpr int val() const{ // optional
 		return int(x);
 	}
-	static constexpr mint raw(ui v){                     // optional
+	static constexpr mint raw(ui v){ // optional
 		mint r;
 		r.x = v;
 		return r;
@@ -70,13 +70,13 @@ struct mint {
 	friend constexpr bool operator==(const mint &a, const mint &b){ return a.x == b.x; }
 	friend constexpr bool operator!=(const mint &a, const mint &b){ return a.x != b.x; }
 
-	friend istream &operator>>(istream &is, mint &a){  // optional
+	friend istream &operator>>(istream &is, mint &a){ // optional
 		long long v;
 		is >> v;
 		a = mint(v);
 		return is;
 	}
-	friend ostream &operator<<(ostream &os, const mint &a){                        // optional
+	friend ostream &operator<<(ostream &os, const mint &a){ // optional
 		return os << a.x;
 	}
 };

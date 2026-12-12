@@ -65,13 +65,13 @@ struct poly3 : vector<int>{
 		return r;
 	}
 	poly3 integ() const{
-		if(n() >= m) abort();                            // coefficient i+1 must be invertible
+		if(n() >= m) abort();
 		poly3 r(vector<int>(n() + 1), m);
 		rep(i, n())
 			r[i + 1] = p_mulm((*this)[i], p_invm((i + 1) % m, m), m);
 		return r;
 	}
-	// ---- optional: cut from here down if you do not use it ----
+// ---- optional: cut from here down if you do not use it ----
 	poly3 inv(int k = 0) const{
 		if(!k)
 			k = n();
@@ -86,7 +86,7 @@ struct poly3 : vector<int>{
 		}
 		return r.modxk(k);
 	}
-	poly3 pow(long long k, int len) const{          // k >= 0; exactly len coefficients back
+	poly3 pow(long long k, int len) const{
 		poly3 r(vector<int>{1}, m), b = modxk(len);
 		for(; k > 0; k >>= 1){
 			if(k & 1)

@@ -64,7 +64,7 @@ template<int P> struct poly : vector<mint<P>>{
 			r[i + 1] = (*this)[i] * T((long long)i + 1).inv();
 		return r;
 	}
-	// ---- optional: cut from here down if you do not use it ----
+// ---- optional: cut from here down if you do not use it ----
 	poly inv(int k = 0) const{
 		if(!k)
 			k = n();
@@ -73,7 +73,7 @@ template<int P> struct poly : vector<mint<P>>{
 			r = (r * 2 - r * r * this->modxk(m)).modxk(m);
 		return r.modxk(k);
 	}
-	poly pow(long long k, int len) const{          // k >= 0; exactly len coefficients back
+	poly pow(long long k, int len) const{
 		poly r{1}, b = this->modxk(len);
 		for(; k > 0; k >>= 1){
 			if(k & 1)
