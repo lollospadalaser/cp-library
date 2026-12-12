@@ -64,7 +64,7 @@ template <int N> static void block(const char *name, int ops){
 
     check(a.to_string() == ra.to_string(), "to_string vs std::bitset");
     check(a.count() == (int)ra.count(), "count vs std::bitset");
-    check(a.any() == ra.any() && a.none() == ra.none() && a.all() == ra.all(), "any/none/all");
+    check(a.any() == ra.any() && a.none() == ra.none() && a.full() == ((int)ra.count() == N), "any/none/full");
     check(a.find_first() == ref_first(ra), "find_first vs scan");
 
     for (int it = 0; it < ops; it++) {
@@ -125,7 +125,7 @@ template <int N> static void block(const char *name, int ops){
     check(t.count() == N - a.count(), "flip() complements");
     t = a;
     t.set();
-    check(t.all() && t.count() == N, "set() fills");
+    check(t.full() && t.count() == N, "set() fills");
     t.reset();
     check(t.none() && t.find_first() == N, "reset() clears");
     {

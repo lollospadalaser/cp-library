@@ -18,12 +18,13 @@ deleted without touching the rest.
 | `mint.hpp` | — | `mint<P>`: every `+ - * /` taken modulo the compile-time P |
 | `bits.hpp` | — | `bits<N>`: fixed-size bit vector, word-wide `& \| ^ ~ << >> - +`, popcount |
 | `mat.hpp` | — | `mat<N>`: fixed-size N×N matrices, O(N³) product, binary exponentiation |
+| `hash.hpp` | — | `hashes`: substring hash, two prime moduli, random base drawn once per run — 44 lines, 1284 chars |
 | `geo.hpp` | — | `pt`/`line`/`qpt`: exact integer 2D predicates — signs, segment intersection, hull, point-in-polygon, exact line intersection |
 | `flow.hpp` | — | `dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
-| `euler.hpp` | — | `euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 681 chars |
+| `euler.hpp` | — | `euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 677 chars |
 | `dsu.hpp` | — | `dsu`: disjoint set union, union by size + path compression — 20 lines |
 | `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
-| `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`pb`/`sz`/`nl`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
+| `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`all`/`allr`/`pb`/`fi`/`se`/`nl`/`maxint`/`minint`/`maxll`/`minll`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
 | `snippets.cpp` | — | ready-made `info`/`tag` pairs to copy: sum+add, min+add, max+add, affine, set+add |
 | `example_*.cpp` | — | complete, runnable programs |
@@ -368,7 +369,7 @@ operator runs over whole words, so one `&` costs N/64 machine operations instead
 ```cpp
 bits<1001> a, b;
 a.set(3);  a.reset(3);  a.flip(0);  if (a[3]) ...        // single bits
-a.count();  a.any();  a.none();  a.all();                // popcount and friends
+a.count();  a.any();  a.none();  a.full();               // popcount and friends
 a | b;  a & b;  a ^ b;  ~a;  a << 3;  a >> 3;  a - b;  a + b;
 a |= b;  a &= b;  a ^= b;  a -= b;  a += b;  a <<= 1;    // in-place forms
 a.find_first();  a.find_next(i);  a.to_string();  a == b;
@@ -377,7 +378,9 @@ a.find_first();  a.find_next(i);  a.to_string();  a == b;
 ### Members
 - `a[i]`, `a.test(i)` — read one bit. *`[]` optional*
 - `a.set(i)`, `a.reset(i)`, `a.flip(i)` — write one bit; without an argument they act on all N bits.
-- `a.count()`, `a.any()`, `a.none()`, `a.all()` — popcount and predicates.
+- `a.count()`, `a.any()`, `a.none()`, `a.full()` — popcount and predicates. It is `full()`, not
+  `all()`: `macros.hpp` defines `all(x)` as a function-like macro, so a member with that name could
+  never be called.
 - `| & ^ ~ << >>` and `-` / `+` — the last two propagate borrow and carry across words, which is the
   operation `std::bitset` does not have. `| |= & &= ^ ^= -= += <<= >>=` all present.
 - `a.trim(m)` — keep only the first m bits (needed when `N` is larger than the vector you actually
@@ -823,8 +826,7 @@ d.merge(a, b);     // union by size; a no-op if they are already together
 ```
 
 20 lines, the standard two-optimisation version: `alpha(n)` amortised. Members are `p` (parent) and `s`
-(component size) — `s`, not `sz`, because `macros.hpp` defines `sz(x)` as a function-like macro and a
-member with that name makes the header impossible to compile.
+(component size).
 
 Verified by `tests/stress_dsu.cpp` (**1 012 863 checks**): merge/find sequences against a brute-force
 component table, a 20 000-long path, self-merges and the same pair merged three times, and `n = 1`.
@@ -928,9 +930,9 @@ small shortcuts, or when a plain run has already blown the time limit.
 
 ## Eulerian trail (euler.hpp)
 
-`euler` — iterative Hierholzer over edge ids, **681 characters / 39 code lines** (KACTL's `EulerWalk` is
+`euler` — iterative Hierholzer over edge ids, **677 characters / 39 code lines** (KACTL's `EulerWalk` is
 376 characters but makes the caller build the adjacency *and* guess a start; benq's is 514 plus the 12
-macros his notebook defines). Uses `macros.hpp` for `vi`/`vpi`/`pb`/`sz`/`all`/`rep`.
+macros his notebook defines). Uses `macros.hpp` for `vi`/`vpi`/`pb`/`all`/`rep`/`fi`/`se`.
 
 | call | meaning |
 |---|---|
@@ -993,3 +995,87 @@ Both answer `{}` on a 1000-component graph, as they should.
 - Judge proof (earlier revision of this header, same algorithm): CSES 1691 legal route validated
   edge-by-edge, CSES 1693 byte-identical, Kattis `eulerianpath` 3/3 byte-identical, USACO `fence`
   byte-identical.
+
+## String hashing (hash.hpp)
+
+`hashes` — double polynomial hash of a string (or an array of non-negative values), **1284 characters /
+44 lines**. Substring hash in O(1) after O(n), answers as one comparable value.
+
+| call | meaning |
+|---|---|
+| `hashes<> h(s)` | build from a `string`, `vector<char>`, `vector<int>` or a literal; the base is drawn once, per process |
+| `h.get(l, r)` | hash of `s[l] … s[r-1]` — **half-open**, like `prod(l, r)`; `get(l, l) == 0` and `get(0, n) == h.h[n]` |
+| `h.get(a, a+len) == h.get(b, b+len)` | the two substrings are equal (probabilistically — see below) |
+| `hashes<998244353, 1000000007>` | other prime moduli, both below 2³¹ |
+| `h.h[i]`, `h.pw[i]` | the prefix hashes and the powers, if you need `hash(a)·b^(n-m) + hash(b) == hash(a+b)` |
+
+```cpp
+string t; cin >> t;
+hashes<> h(t);                          // built once; the literal form hashes h("abc")
+if (h.get(l, r) == h.get(l2, r2)) ...   // equal substrings of the same length
+```
+
+LCP of two suffixes, the second most common use — 7 lines, no suffix array:
+
+```cpp
+auto lcp = [&](int i, int j){
+    int lo = 0, hi = int(t.size()) - max(i, j);
+    while (lo < hi){
+        int m = (lo + hi + 1) / 2;
+        if (h.get(i, i + m) == h.get(j, j + m)) lo = m; else hi = m - 1;
+    }
+    return lo;
+};
+```
+
+### Why the base is random and drawn per run
+
+A fixed base is the whole vulnerability: with `b` and the modulus known, an adversary builds two
+different strings with the same polynomial value (Thue–Morse beats mod 2⁶⁴ outright; KACTL ships a
+separate `Hashing-codeforces.h` with a base taken from `gettimeofday` for exactly this). Two prime
+moduli with random bases turn that into a ~2⁻⁹⁰ search. The cost of the randomness: **values are only
+comparable within one run** — never hardcode a hash, never compare a hash with one printed earlier.
+`h.b` is exposed if you want to print it while debugging.
+
+### Rules and limits
+
+- **Half-open `get(l, r)`**, length `r - l`. Indices are not checked: `l > r` reads out of bounds and
+  `r > n` past the end — a wrong index is the caller's bug, same rule as the segment tree point ops.
+- **Elements must be non-negative and below both moduli.** A `vector<int>` value ≥ 1e9+7 is reduced, so
+  it silently aliases with `value - modulus`; the intended inputs are characters and small integers.
+- **Length is not mixed into the value**: `""` and `"\0"` both hash to 0. Only matters if you compare
+  substrings of *different* lengths, which is never the intended use.
+- **Two moduli, not two bases**: `hpair` carries `mint<P>` and `mint<Q>`, and `==`/`!=` compare both.
+- `q = (mint<7>(1) / 3)` style plain-`int` division traps from `mint.hpp` apply here too (see that section).
+
+### Measured
+
+`tests/stress_hash.cpp`, one fixed instance, `n = 10⁶`, 10⁶ random queries:
+build **7.4 ms**, queries **5.2 ns each** (5.6 ns under ASan) on the M5. The double modulus costs the
+two `%` divisions per element in the build; the query is `mulmod`, add and subtract, which the compiler
+fuses with the two loads.
+
+### What it deliberately does not have
+
+- **A single-modulus 2⁶¹−1 variant.** It was written, verified (0 mismatches over 679 536 oracle values)
+  and deleted: same API, 300 fewer characters, 2× faster build — but the double prime field needs no
+  `__int128` and no "elements below 2⁶¹" caveat, and Lollo picked the one that reuses `mint.hpp`.
+- **Appending.** Build once from the whole string; a growing string needs a rebuild (O(n)) or separate
+  hashes joined with the combine law.
+- **Suffix array / LCP array, Z, KMP, Manacher.** Hashing answers the queries those structures answer,
+  in O(log n) instead of O(1); a suffix array is a separate, much longer header.
+
+### Verification
+
+- `tests/stress_hash.cpp` — every query on every range of 4 000 random strings (alphabet 2–4, n ≤ 12)
+  checked against an **independent `__int128` reference** that never calls `mint`, plus the substring
+  property *hash equal ⇔ substring equal* over every pair of ranges: **9 202 005 checks** at scale 1,
+  **180 084 051** at scale 20, 0 failures; clean under ASan+UBSan.
+- `scripts/hash_oracle.py` (this project's tooling) re-reads the dump written by
+  `./stress_hash 1 dump.txt` and recomputes every value in Python big integers: **308 358 values, 0 wrong**.
+- Boundary set inside the suite: all 256 single bytes (the `char`→code cast must not sign-extend), empty
+  string, `get(i,i)`, `get(0,n)`, the combine law, `vector<int>` elements up to 1e9, `hpair` reduction of
+  values ≥ 2⁶³, a non-default modulus pair, the base range `[2, P-2]`, and a fixed-instance speed guard
+  that fails if the power table stops being built.
+- Two independent verifiers during development: 1 833 912 oracle values across four modulus
+  configurations, 43 boundary checks, 3/3 planted mutants caught.

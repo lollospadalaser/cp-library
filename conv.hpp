@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <vector>
 #include "mint.hpp"
+#include "macros.hpp"
 using namespace std;
 
 #define CONV_CORE_LOADED 1
@@ -23,9 +24,9 @@ inline ui pw(ui a, ull e, ui m){
 
 template <ui MOD>
 static void ntt(vector<ui> &a){                    // forward transform, twiddles cached per size
-	int n = sz(a);
+	int n = (int)a.size();
 	static vector<ui> rt;
-	if(sz(rt) != n){
+	if((int)rt.size() != n){
 		rt.assign(n, 1);
 		ui g = 2;
 		while(pw(g, (MOD - 1) / 2, MOD) == 1)
@@ -42,7 +43,7 @@ static void ntt(vector<ui> &a){                    // forward transform, twiddle
 	}
 	for(int k = 1; k < n; k <<= 1)
 		for(int i = 0; i < n; i += k << 1)
-			for(int j = 0; j < k; j++){
+			rep(j, k){
 				ui u = a[i + j], v = ui(ull(a[i + j + k]) * rt[j * (n / (k << 1))] % MOD);
 				ui s = u + v;
 				a[i + j] = s >= MOD ? s - MOD : s;
@@ -52,7 +53,7 @@ static void ntt(vector<ui> &a){                    // forward transform, twiddle
 
 template <ui MOD>
 vector<ui> conv_raw(vector<ui> a, vector<ui> b){
-	int n = sz(a), m = sz(b);
+	int n = (int)a.size(), m = (int)b.size();
 	if(!n || !m) return {};
 	int z = 1 << (32 - __builtin_clz(unsigned(n + m - 2)));      // next power of two >= n+m-1
 	a.resize(z), b.resize(z);
@@ -68,11 +69,13 @@ vector<ui> conv_raw(vector<ui> a, vector<ui> b){
 
 template <int P>
 vector<mint<P>> conv(const vector<mint<P>> &a, const vector<mint<P>> &b){
-	vector<ui> x(sz(a)), y(sz(b));
-	rep(i, sz(a)) x[i] = a[i].x;
-	rep(i, sz(b)) y[i] = b[i].x;
+	int n = (int)a.size(), m = (int)b.size();
+	vector<ui> x(n), y(m);
+	rep(i, n) x[i] = a[i].x;
+	rep(i, m) y[i] = b[i].x;
 	auto c = conv_raw<ui(P)>(x, y);
-	vector<mint<P>> r(sz(c));
-	rep(i, sz(c)) r[i] = mint<P>::raw(c[i]);
+	int k = (int)c.size();
+	vector<mint<P>> r(k);
+	rep(i, k) r[i] = mint<P>::raw(c[i]);
 	return r;
 }

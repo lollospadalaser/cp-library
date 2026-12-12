@@ -1,9 +1,15 @@
 #pragma once
 // Shared contest prelude: the macros/typedefs Lollo's template already defines, so library headers can
 // use them without re-declaring them. Everything is #ifndef-guarded.
-// all/allr are NOT here either: a function-like macro named `all` breaks any `.all()` member
-// (bits.hpp has one) and std::bitset's. Deliberately NOT here: `#define f first` / `#define s second` — any function with a parameter named
-// s or f stops compiling (that is exactly why benq's euler header cannot be built with his own prelude).
+// Deliberately NOT here: `f`/`s` — they shadow every local and loop variable (that is exactly why
+// benq's EulerPath cannot be built with his own prelude), and `sz` — the template does not define it,
+// so headers write (int)v.size() / v.n() instead.
+// `all`/`allr` ARE here, so a member named all() can never be called again in a file that includes
+// this: bits.hpp names its predicate full() for that reason, not all(). <bitset> is pulled in FIRST for
+// the same reason: libc++'s <iostream> includes it, and the macro would rewrite its all() member, so
+// without this line the include order would matter.
+#include <bitset>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,14 +24,35 @@ using namespace std;
 #ifndef repp
 #define repp(i, x) for (int i = 1; i <= (x); i++)
 #endif
+#ifndef all
+#define all(a) (a).begin(), (a).end()
+#endif
+#ifndef allr
+#define allr(a) (a).rbegin(), (a).rend()
+#endif
 #ifndef pb
 #define pb push_back
 #endif
-#ifndef sz
-#define sz(x) (int)(x).size()
+#ifndef fi
+#define fi first
+#endif
+#ifndef se
+#define se second
 #endif
 #ifndef nl
 #define nl '\n'
+#endif
+#ifndef maxint
+#define maxint numeric_limits<int>::max()
+#endif
+#ifndef minint
+#define minint numeric_limits<int>::min()
+#endif
+#ifndef maxll
+#define maxll numeric_limits<ll>::max()
+#endif
+#ifndef minll
+#define minll numeric_limits<ll>::min()
 #endif
 
 using ll = long long;

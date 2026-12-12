@@ -9,10 +9,10 @@
 #include "macros.hpp"
 
 inline void wht(vector<ll> &a){                 // in place, self-inverse up to the factor size()
-	int n = sz(a);
+	int n = (int)a.size();
 	for(int len = 1; len < n; len <<= 1)
 		for(int i = 0; i < n; i += len << 1)
-			for(int j = 0; j < len; j++){
+			rep(j, len){
 				ll u = a[i + j], v = a[i + j + len];
 				a[i + j] = u + v;
 				a[i + j + len] = u - v;
@@ -21,11 +21,11 @@ inline void wht(vector<ll> &a){                 // in place, self-inverse up to 
 
 inline vector<ll> xor_conv(vector<ll> a, vector<ll> b){
 	if(a.empty() || b.empty()) return {};
-	size_t n = 1;
-	while(n < a.size() + b.size() - 1) n <<= 1;
+	int n = 1;
+	while(n < (int)(a.size() + b.size()) - 1) n <<= 1;
 	a.resize(n), b.resize(n);
 	wht(a), wht(b);
-	for(size_t i = 0; i < n; i++) a[i] *= b[i];
+	rep(i, n) a[i] *= b[i];
 	wht(a);
 	for(ll &x : a) x /= (ll)n;
 	return a;

@@ -5,9 +5,10 @@
 //   poly3 a({1, 2, 3}, 1000000007);  a.inv(n)  a.pow(k, n)
 // All operations stay in [0, m); mixing two objects with different m is a caller bug, and every
 // integ needs n < m (every coefficient index must be invertible); it aborts otherwise.
+#include <cstdlib>
+#include <utility>
 #include "conv3.hpp"
 #include "macros.hpp"
-#include <utility>
 
 inline int p_addm(int a, int b, int m){ long long s = (long long)a + b; return int(s >= m ? s - m : s); }
 inline int p_subm(int a, int b, int m){ long long s = (long long)a - b; return int(s < 0 ? s + m : s); }
@@ -18,7 +19,7 @@ struct poly3 : vector<int>{
 	int m;
 	explicit poly3(int mod) : m(mod){}
 	poly3(const vector<int> &v, int mod) : vector<int>(v), m(mod){}
-	int n() const{ return sz(*this); }
+	int n() const{ return (int)this->size(); }
 	poly3 modxk(int k) const{ return poly3(vector<int>(begin(), begin() + min(n(), k)), m); }
 	poly3 trim() const{
 		poly3 r = *this;
@@ -27,16 +28,16 @@ struct poly3 : vector<int>{
 		return r;
 	}
 	poly3 &operator+=(const poly3 &o){
-		if(n() < sz(o))
-			resize(sz(o));
-		rep(i, sz(o))
+		if(n() < o.n())
+			resize(o.n());
+		rep(i, o.n())
 			(*this)[i] = p_addm((*this)[i], o[i], m);
 		return *this;
 	}
 	poly3 &operator-=(const poly3 &o){
-		if(n() < sz(o))
-			resize(sz(o));
-		rep(i, sz(o))
+		if(n() < o.n())
+			resize(o.n());
+		rep(i, o.n())
 			(*this)[i] = p_subm((*this)[i], o[i], m);
 		return *this;
 	}
@@ -80,7 +81,7 @@ struct poly3 : vector<int>{
 		for(int s = 1; s < k; s <<= 1){
 			int len = min(2 * s, k);
 			poly3 u = (r * modxk(len)).modxk(len);
-			rep(i, sz(u))
+			rep(i, u.n())
 				u[i] = u[i] ? m - u[i] : 0;
 			u[0] = p_addm(u[0], 2, m);
 			r = (r * u).modxk(len);

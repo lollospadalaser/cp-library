@@ -13,7 +13,7 @@ template<int P> struct poly : vector<mint<P>>{
 	using base = vector<T>;
 	using base::base;
 	poly(const base &v) : base(v){}
-	int n() const{ return sz(*this); }
+	int n() const{ return (int)this->size(); }
 	poly modxk(int k) const{ return poly(this->begin(), this->begin() + min(n(), k)); }
 	poly trim() const{
 		poly r = *this;
@@ -22,16 +22,16 @@ template<int P> struct poly : vector<mint<P>>{
 		return r;
 	}
 	poly &operator+=(const poly &o){
-		if(n() < sz(o))
-			this->resize(sz(o));
-		rep(i, sz(o))
+		if(n() < o.n())
+			this->resize(o.n());
+		rep(i, o.n())
 			(*this)[i] += o[i];
 		return *this;
 	}
 	poly &operator-=(const poly &o){
-		if(n() < sz(o))
-			this->resize(sz(o));
-		rep(i, sz(o))
+		if(n() < o.n())
+			this->resize(o.n());
+		rep(i, o.n())
 			(*this)[i] -= o[i];
 		return *this;
 	}

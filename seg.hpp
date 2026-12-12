@@ -22,7 +22,7 @@ struct segtree{
 			size <<= 1;
 		t.assign(2 * size, info::e());
 	}
-	segtree(const vector<info> &a) : segtree(sz(a)){
+	segtree(const vector<info> &a) : segtree((int)a.size()){
 		rep(i, n)
 			t[size + i] = a[i];
 		for(int i = size - 1; i >= 1; i--)

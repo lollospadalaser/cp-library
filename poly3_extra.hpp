@@ -9,11 +9,11 @@ inline pair<vector<int>, vector<int>> p_divmod(const vector<int> &a0, const vect
 	if(!d0 || a.n() < d0)
 		return {{}, a};
 	int d = a.n() - d0 + 1;
-	poly3 rb(vector<int>(b.rbegin(), b.rend()), m);
+	poly3 rb(vector<int>(allr(b)), m);
 	rb.resize(d);
-	poly3 q = poly3(vector<int>(a.rbegin(), a.rend()), m) * rb.inv(d);
+	poly3 q = poly3(vector<int>(allr(a)), m) * rb.inv(d);
 	q.resize(d);
-	reverse(q.begin(), q.end());
+	reverse(all(q));
 	poly3 r = a - b * q;
 	r.resize(d0 - 1);
 	return {q, r};
@@ -39,9 +39,9 @@ inline int bostan_mori(const vector<int> &p0, const vector<int> &q0, long long k
 			if(i & 1)
 				qm[i] = qm[i] ? m - qm[i] : 0;
 		poly3 s = p * qm, t = q * qm, np(m), nq(m);
-		for(size_t i = size_t(k & 1); i < s.size(); i += 2)
+		for(int i = k & 1; i < s.n(); i += 2)
 			np.pb(s[i]);
-		for(size_t i = 0; i < t.size(); i += 2)
+		for(int i = 0; i < t.n(); i += 2)
 			nq.pb(t[i]);
 		p = np, q = nq, k >>= 1;
 	}

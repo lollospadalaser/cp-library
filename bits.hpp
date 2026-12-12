@@ -20,7 +20,7 @@ struct bits {
 	bits() = default;
 	bits(unsigned long long v){ w[0] = v & LAST; }
 	explicit bits(const string &s){                                                     // optional
-		for(int i = 0; i < sz(s) && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
+		for(int i = 0; i < (int)s.size() && i < N; i++) if(s[s.size() - 1 - i] == '1') set(i);
 	}
 
 
@@ -34,60 +34,46 @@ struct bits {
 		w[i >> 6] |= 1ull << (i & 63);
 	}
 	void set(){
-		for(int i = 0;
-		i < W;
-		i++) w[i] = ~0ull;
+		rep(i, W) w[i] = ~0ull;
 		w[W - 1] &= LAST;
 	}
 	void reset(int i){
 		w[i >> 6] &= ~(1ull << (i & 63));
 	}
 	void reset(){
-		for(int i = 0;
-		i < W;
-		i++) w[i] = 0;
+		rep(i, W) w[i] = 0;
 	}
 	void flip(int i){
 		w[i >> 6] ^= 1ull << (i & 63);
 	}
 	void flip(){
-		for(int i = 0;
-		i < W;
-		i++) w[i] = ~w[i];
+		rep(i, W) w[i] = ~w[i];
 		w[W - 1] &= LAST;
 	}
 	void trim(int m){                                                                       // optional
 		int k = m >> 6, b = m & 63;
-		for(int i = k + (b ? 1 : 0); i < W; i++) w[i] = 0;
+		reps(i, k + (b ? 1 : 0), W) w[i] = 0;
 		if(b) w[k] &= ~0ull >> (64 - b);
 	}
 
 	bits operator|(const bits &o) const{
 		bits r;
-		for(int i = 0;
-		i < W;
-		i++) r.w[i] = w[i] | o.w[i];
+		rep(i, W) r.w[i] = w[i] | o.w[i];
 		return r;
 	}
 	bits operator&(const bits &o) const{
 		bits r;
-		for(int i = 0;
-		i < W;
-		i++) r.w[i] = w[i] & o.w[i];
+		rep(i, W) r.w[i] = w[i] & o.w[i];
 		return r;
 	}
 	bits operator^(const bits &o) const{
 		bits r;
-		for(int i = 0;
-		i < W;
-		i++) r.w[i] = w[i] ^ o.w[i];
+		rep(i, W) r.w[i] = w[i] ^ o.w[i];
 		return r;
 	}
 	bits operator~() const{
 		bits r;
-		for(int i = 0;
-		i < W;
-		i++) r.w[i] = ~w[i];
+		rep(i, W) r.w[i] = ~w[i];
 		r.w[W - 1] &= LAST;
 		return r;
 	}
@@ -106,7 +92,7 @@ struct bits {
 		if(s >= N) return bits();
 		bits r;
 		int ws = s >> 6, bs = s & 63;
-		for(int i = 0; i + ws < W; i++){
+		rep(i, W - ws){
 			r.w[i] = w[i + ws] >> bs;
 			if(bs && i + ws + 1 < W) r.w[i] |= w[i + ws + 1] << (64 - bs);
 		}
@@ -115,7 +101,7 @@ struct bits {
 	bits operator-(const bits &o) const{
 		bits r;
 		unsigned long long borrow = 0;
-		for(int i = 0; i < W; i++){
+		rep(i, W){
 			unsigned long long s = w[i] - o.w[i], d = s - borrow;
 			borrow = (ull)(w[i] < o.w[i]) | (ull)(s < borrow);
 			r.w[i] = d;
@@ -126,7 +112,7 @@ struct bits {
 	bits operator+(const bits &o) const{
 		bits r;
 		unsigned long long carry = 0;
-		for(int i = 0; i < W; i++){
+		rep(i, W){
 			unsigned long long s = w[i] + o.w[i], d = s + carry;
 			carry = (ull)(s < w[i]) | (ull)(d < s);
 			r.w[i] = d;
@@ -135,21 +121,15 @@ struct bits {
 		return r;
 	}
 	bits &operator|=(const bits &o){
-		for(int i = 0;
-		i < W;
-		i++) w[i] |= o.w[i];
+		rep(i, W) w[i] |= o.w[i];
 		return *this;
 	}
 	bits &operator&=(const bits &o){
-		for(int i = 0;
-		i < W;
-		i++) w[i] &= o.w[i];
+		rep(i, W) w[i] &= o.w[i];
 		return *this;
 	}
 	bits &operator^=(const bits &o){
-		for(int i = 0;
-		i < W;
-		i++) w[i] ^= o.w[i];
+		rep(i, W) w[i] ^= o.w[i];
 		return *this;
 	}
 	bits &operator-=(const bits &o){ return *this = *this - o; }
@@ -159,21 +139,17 @@ struct bits {
 
 	int count() const{
 		int s = 0;
-		for(int i = 0;
-		i < W;
-		i++) s += __builtin_popcountll(w[i]);
+		rep(i, W) s += __builtin_popcountll(w[i]);
 		return s;
 	}
 	bool any() const{
-		for(int i = 0;
-		i < W;
-		i++) if(w[i]) return true;
+		rep(i, W) if(w[i]) return true;
 		return false;
 	}
 	bool none() const{ return !any(); }
-	bool all() const{ return count() == N; }
+	bool full() const{ return count() == N; }            // named full, not all: macros.hpp defines all()
 	int find_first() const{                                                                 // optional
-		for(int i = 0; i < W; i++) if(w[i]) return i * 64 + __builtin_ctzll(w[i]);
+		rep(i, W) if(w[i]) return i * 64 + __builtin_ctzll(w[i]);
 		return N;
 	}
 	int find_next(int i) const{                                                             // optional
@@ -189,12 +165,12 @@ struct bits {
 	}
 	string to_string() const{                                                               // optional
 		string s(N, '0');
-		for(int i = 0; i < N; i++) if((w[i >> 6] >> (i & 63)) & 1ull) s[N - 1 - i] = '1';
+		rep(i, N) if((w[i >> 6] >> (i & 63)) & 1ull) s[N - 1 - i] = '1';
 		return s;
 	}
 
 	friend bool operator==(const bits &a, const bits &b){
-		for(int i = 0; i < W; i++) if(a.w[i] != b.w[i]) return false;
+		rep(i, W) if(a.w[i] != b.w[i]) return false;
 		return true;
 	}
 	friend bool operator!=(const bits &a, const bits &b){ return !(a == b); }

@@ -20,32 +20,31 @@ struct mat {
 	}
 	static constexpr mat id(){
 		mat r;
-		for(int i = 0; i < N; i++) r.a[i][i] = 1;
+		rep(i, N) r.a[i][i] = 1;
 		return r;
 	}
 	constexpr mat operator*(const mat &o) const{
 		mat c;
-		for(int i = 0; i < N; i++)
-			for(int k = 0; k < N; k++){
-				T t = a[i][k];
-				for(int j = 0; j < N; j++) c.a[i][j] += t * o.a[k][j];
-			}
+		rep(i, N) rep(k, N){
+			T t = a[i][k];
+			rep(j, N) c.a[i][j] += t * o.a[k][j];
+		}
 		return c;
 	}
 	constexpr mat &operator*=(const mat &o){ return *this = *this * o; }
 	constexpr mat operator+(const mat &o) const{                          // optional
 		mat c;
-		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[i][j] + o.a[i][j];
+		rep(i, N) rep(j, N) c.a[i][j] = a[i][j] + o.a[i][j];
 		return c;
 	}
 	constexpr mat operator-(const mat &o) const{                          // optional
 		mat c;
-		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[i][j] - o.a[i][j];
+		rep(i, N) rep(j, N) c.a[i][j] = a[i][j] - o.a[i][j];
 		return c;
 	}
 	constexpr mat tran() const{                                           // optional
 		mat c;
-		for(int i = 0; i < N; i++) for(int j = 0; j < N; j++) c.a[i][j] = a[j][i];
+		rep(i, N) rep(j, N) c.a[i][j] = a[j][i];
 		return c;
 	}
 	constexpr mat pow(long long e) const{

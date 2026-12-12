@@ -128,7 +128,8 @@ bool line_inter(const line &l, const line &m, qpt &out){
 // the loop so no modulo is needed per edge.
 i128 area2(const vector<pt> &p){
 	i128 s = 0;
-	for(int i = 0, n = p.size(); i + 1 < n; i++) s += p[i].cross(p[i + 1]);
+	int n = (int)p.size();
+	rep(i, n - 1) s += p[i].cross(p[i + 1]);
 	return p.empty() ? 0 : s + p.back().cross(p[0]);
 }
 
@@ -137,9 +138,9 @@ i128 area2(const vector<pt> &p){
 // points come back sorted. All-collinear input is a segment: its two endpoints, or every distinct point
 // in order when keep_collinear is set (the monotone chain would otherwise emit 2n-2 entries with repeats).
 vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
-	sort(p.begin(), p.end());
-	p.erase(unique(p.begin(), p.end()), p.end());
-	int n = p.size();
+	sort(all(p));
+	p.erase(unique(all(p)), p.end());
+	int n = (int)p.size();
 	if(n < 3) return p;
 	bool flat = true;
 	for(int i = 2; i < n && flat; i++) flat = orient(p[0], p[1], p[i]) == 0;
@@ -149,8 +150,8 @@ vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 	// lets the two passes both write their collinear runs, so that case needs room for 2n-2 writes.
 	vector<pt> h(keep_collinear ? 2 * n + 2 : n + 1);
 	int s = 0, t = 0;
-	for(int it = 2; it--; s = --t, reverse(p.begin(), p.end()))     // closing duplicate of p[0]
-		for(int i = 0; i < n; i++){
+	for(int it = 2; it--; s = --t, reverse(all(p)))     // closing duplicate of p[0]
+		rep(i, n){
 			int o;
 			while(t >= s + 2 && ((o = orient(h[t - 2], h[t - 1], p[i])) < 0 || (o == 0 && !keep_collinear))) t--;
 			h[t++] = p[i];
@@ -163,7 +164,7 @@ vector<pt> convex_hull(vector<pt> p, bool keep_collinear = false){
 // horizontal edges are counted exactly once and vertices need no special case. One cross per edge, reused
 // by the boundary test and by the side test (no modulo, no second cross).
 int in_poly(const vector<pt> &poly, const pt &p){
-	int n = poly.size(), cnt = 0;
+	int n = (int)poly.size(), cnt = 0;
 	for(int i = 0, j = n - 1; i < n; j = i++){
 		const pt &a = poly[j], &b = poly[i];
 		i128 cr = (b - a).cross(p - a);
@@ -176,7 +177,7 @@ int in_poly(const vector<pt> &poly, const pt &p){
 // Sort by polar angle around o: counter-clockwise from the +x axis, ties (same ray) nearest first.
 void polar_sort(vector<pt> &v, const pt &o = pt()){                                // optional
 	auto half = [&](const pt &p){ return (p.y - o.y) > 0 || ((p.y - o.y) == 0 && (p.x - o.x) > 0) ? 0 : 1; };
-	sort(v.begin(), v.end(), [&](const pt &p, const pt &q){
+	sort(all(v), [&](const pt &p, const pt &q){
 		int hp = half(p), hq = half(q);
 		if(hp != hq) return hp < hq;
 		int s = sgn((p - o).cross(q - o));

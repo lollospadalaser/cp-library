@@ -15,6 +15,7 @@
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif
+#include "macros.hpp"
 
 struct garner{                                // rebuild one exact coefficient from three residues
 	static const ui P1 = 998244353, P2 = 167772161, P3 = 469762049;   // 2^23, 2^25, 2^26
@@ -39,8 +40,9 @@ struct garner{                                // rebuild one exact coefficient f
 namespace conv_detail{
 // values -> residues modulo the three NTT primes (sign-correct)
 inline void residues(const vector<long long> &v, vector<ui> &r1, vector<ui> &r2, vector<ui> &r3){
-	r1.assign(sz(v), 0), r2.assign(sz(v), 0), r3.assign(sz(v), 0);
-	rep(i, sz(v)){
+	int n = (int)v.size();
+	r1.assign(n, 0), r2.assign(n, 0), r3.assign(n, 0);
+	rep(i, n){
 		long long x = v[i];
 		long long a = x % (long long)garner::P1, b = x % (long long)garner::P2, c = x % (long long)garner::P3;
 		r1[i] = ui(a < 0 ? a + garner::P1 : a);
@@ -56,11 +58,11 @@ namespace conv_detail {
 // detail now instead of a function that aborts on anything else.
 template<ui MOD> vector<int> friendly(const vector<int> &a, const vector<int> &b){
 	const int m = int(MOD);
-	vector<ui> x(sz(a)), y(sz(b));
-	rep(i, sz(a)) x[i] = ui((a[i] % m + m) % m);
-	rep(i, sz(b)) y[i] = ui((b[i] % m + m) % m);
+	vector<ui> x(a.size()), y(b.size());
+	rep(i, (int)a.size()) x[i] = ui((a[i] % m + m) % m);
+	rep(i, (int)b.size()) y[i] = ui((b[i] % m + m) % m);
 	auto c = conv_raw<MOD>(x, y);
-	return vector<int>(c.begin(), c.end());
+	return vector<int>(all(c));
 }
 }  // namespace conv_detail
 
@@ -76,7 +78,7 @@ inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long lon
 	if(mod == 469762049) return conv_detail::friendly<469762049>(a, b);
 	if(mod == 754974721) return conv_detail::friendly<754974721>(a, b);
 	if(mod == 1004535809) return conv_detail::friendly<1004535809>(a, b);
-	vector<long long> x(a.begin(), a.end()), y(b.begin(), b.end());
+	vector<long long> x(all(a)), y(all(b));
 	vector<ui> a1, a2, a3, b1, b2, b3;
 	conv_detail::residues(x, a1, a2, a3);
 	conv_detail::residues(y, b1, b2, b3);
@@ -84,8 +86,8 @@ inline vector<int> conv_arb(const vector<int> &a, const vector<int> &b, long lon
 	auto c2 = conv_raw<garner::P2>(a2, b2);
 	auto c3 = conv_raw<garner::P3>(a3, b3);
 	garner gar;
-	vector<int> out(sz(c1));
-	rep(i, sz(c1)){
+	vector<int> out(c1.size());
+	rep(i, (int)c1.size()){
 		__int128 v = garner::centered(gar(c1[i], c2[i], c3[i]));
 		long long r = (long long)(v % mod);
 		out[i] = int(r < 0 ? r + mod : r);
@@ -103,8 +105,8 @@ inline vector<long long> conv_ll(const vector<long long> &a, const vector<long l
 	auto c2 = conv_raw<garner::P2>(a2, b2);
 	auto c3 = conv_raw<garner::P3>(a3, b3);
 	garner gar;
-	vector<long long> out(sz(c1));
-	rep(i, sz(c1)){
+	vector<long long> out(c1.size());
+	rep(i, (int)c1.size()){
 		__int128 v = garner::centered(gar(c1[i], c2[i], c3[i]));
 		out[i] = (long long)v;
 	}

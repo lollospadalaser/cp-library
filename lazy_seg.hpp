@@ -27,7 +27,7 @@ struct lazyseg{
 		t.assign(2 * size, info::e());
 		z.assign(size, tag::id());
 	}
-	lazyseg(const vector<info> &a) : lazyseg(sz(a)){
+	lazyseg(const vector<info> &a) : lazyseg((int)a.size()){
 		rep(i, n)
 			t[size + i] = a[i];
 		for(int k = size - 1; k >= 1; k--)
@@ -67,7 +67,7 @@ struct lazyseg{
 		}
 	}
 	void pull_range(int l, int r){
-		for(int i = 1; i <= lg; i++){
+		repp(i, lg){
 			if(((l >> i) << i) != l)
 				update(l >> i);
 			if(((r >> i) << i) != r)
@@ -78,7 +78,7 @@ struct lazyseg{
 	// ---- from here down: same order and signatures as seg.hpp, with a push of the visited paths ----
 	void set(int p, const info &x){                                                 // optional
 		p += size, push_path(p), t[p] = x;
-		for(int i = 1; i <= lg; i++)
+		repp(i, lg)
 			update(p >> i);
 	}
 	info get(int p){                                                                // optional
@@ -167,7 +167,7 @@ struct lazyseg{
 	}
 	void apply(int p, const tag &f){                                                // optional
 		p += size, push_path(p), t[p] = info::map(f, t[p], p - size, p - size + 1);
-		for(int i = 1; i <= lg; i++)
+		repp(i, lg)
 			update(p >> i);
 	}
 };

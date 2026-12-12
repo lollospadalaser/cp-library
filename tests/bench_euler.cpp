@@ -1,9 +1,11 @@
 // bench for euler.hpp vs KACTL's EulerWalk pasted verbatim, same graphs, answers compared.
 // Build: clang++ -std=c++17 -O2 -I .. bench_euler.cpp -o /tmp/bench_euler && /tmp/bench_euler
-#include "euler.hpp"
 #include <chrono>
 #include <cstdio>
 #include <random>
+#include "euler.hpp"
+
+#define sz(x) (int)(x).size()   // macros.hpp no longer defines it; KACTL's EulerWalk below needs it
 
 // ---- KACTL content/graph/EulerWalk.h, verbatim (its types happen to match macros.hpp)
 vi eulerWalk(vector<vector<pi>> &gr, int nedges, int src = 0){

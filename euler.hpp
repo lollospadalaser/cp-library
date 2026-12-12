@@ -12,22 +12,22 @@ struct euler{
 	vc used;
 	euler(int n, bool dir = false) : n(n), dir(dir), g(n), ptr(n), D(n){}
 	int addEdge(int u, int v){
-		int id = sz(used);
+		int id = (int)used.size();
 		used.pb(0), g[u].pb({v, id});
 		if(!dir)
 			g[v].pb({u, id});
 		return id;
 	}
 	vi tour(int s){
-		fill(D.begin(), D.end(), 0), ptr.assign(n, 0), D[s] = 1;
+		fill(all(D), 0), ptr.assign(n, 0), D[s] = 1;
 		vi ans;
 		vector<pi> st{{s, -1}};
-		while(sz(st)){
-			int v = st.back().first;
-			while(ptr[v] < sz(g[v]) && used[g[v][ptr[v]].second])
+		while(!st.empty()){
+			int v = st.back().fi;
+			while(ptr[v] < (int)g[v].size() && used[g[v][ptr[v]].se])
 				ptr[v]++;
-			if(ptr[v] == sz(g[v])){
-				ans.pb(st.back().second), st.pop_back();
+			if(ptr[v] == (int)g[v].size()){
+				ans.pb(st.back().se), st.pop_back();
 				continue;
 			}
 			auto [w, id] = g[v][ptr[v]++];
@@ -37,8 +37,8 @@ struct euler{
 			if(D[v] < 0)
 				return {};
 		ans.pop_back();
-		reverse(ans.begin(), ans.end());
-		return sz(ans) == sz(used) ? ans : vi{};
+		reverse(all(ans));
+		return (int)ans.size() == (int)used.size() ? ans : vi{};
 	}
-	void reset(){ fill(used.begin(), used.end(), 0); }
+	void reset(){ fill(all(used), 0); }
 };
