@@ -23,6 +23,7 @@ deleted without touching the rest.
 | `flow.hpp` | — | `dinic`: max flow, min cut, per-edge flow, capacity limit, `reset()`, optional capacity scaling — 46 code lines |
 | `euler.hpp` | — | `euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 677 chars |
 | `dsu.hpp` | — | `dsu`: disjoint set union, union by size + path compression — 20 lines |
+| `tern.hpp` | — | `tern(l, r, f)`: integer ternary search, argmin of a convex `f` on `[l, r]` |
 | `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
 | `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`all`/`allr`/`pb`/`fi`/`se`/`nl`/`maxint`/`minint`/`maxll`/`minll`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
@@ -833,6 +834,21 @@ d.merge(a, b);     // union by size; a no-op if they are already together
 
 Verified by `tests/stress_dsu.cpp` (**1 012 863 checks**): merge/find sequences against a brute-force
 component table, a 20 000-long path, self-merges and the same pair merged three times, and `n = 1`.
+
+## Ternary search (tern.hpp)
+
+```cpp
+ll x = tern(l, r, f);   // an argmin of f over the integers [l, r]
+```
+
+`f` must be convex (its differences non-decreasing) — a flat step before the drop is not allowed, and the
+3-ary rule is wrong there; `-f` turns it into a maximum. Returns an index attaining the minimum, so the
+minimum itself is `f(x)`. O(log(r - l)) evaluations of `f`: 104 measured on `[0, 1e9]`, 2 per ternary step
+plus at most 3 in the final scan.
+
+Verified by `tests/stress_tern.cpp` (**161 427 checks** at scale 20): random convex sequences with huge
+values and negative coordinates against a brute-force scan, single point / constant / plateau minima /
+monotone / symbolically-checked `1e12`-wide ranges, and an evaluation-count guard.
 
 ## Max flow (flow.hpp)
 
