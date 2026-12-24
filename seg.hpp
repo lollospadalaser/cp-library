@@ -1,11 +1,6 @@
 #pragma once
-// segtree<info> — one flat 2*size array, no recursion, no 4n storage. Half as much memory as the
-// classic recursive tree and 2-4x faster (point updates 4x, queries 2x: measured, see README.md).
 // Define:  struct info { ...; static info e(); info operator+(const info& o) const; };
 //   e() = summary of an empty range (sum: 0, min: +INF);  + merges two adjacent ranges.
-// Everything else: see README.md. Members marked "optional" can be deleted if unused.
-// Same skeleton as lazy_seg.hpp, which only adds the tag bookkeeping: same members, same ctors,
-// same method order (set, get, prod, all_prod, max_right, min_left).
 #include "macros.hpp"
 
 template<class info>

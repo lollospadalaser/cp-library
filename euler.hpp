@@ -1,5 +1,4 @@
 #pragma once
-// Eulerian trail / circuit — iterative Hierholzer, edge ids, directed or undirected.
 // Give it a start vertex: for an open trail it must be an end (out-in = +1, or odd degree); for a
 // circuit any vertex with an edge. A wrong start is not silently accepted — the walk is validated.
 #include "macros.hpp"

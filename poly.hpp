@@ -1,6 +1,4 @@
 #pragma once
-// poly.hpp — polynomials over mint<P>, P prime.  Core: +, -, * (convolution), scalar *, deriv, integ,
-// eval, modxk, trim.  inv and pow are marked optional below; poly_extra.hpp adds divmod, sqrt, bostan_mori.
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif

@@ -1,23 +1,6 @@
 #pragma once
-// dinic max flow — one flat edge array, recursive blocking-flow dfs. O(V^2 E); O(E sqrt V) on
-// unit networks (bipartite matching included, no Hopcroft-Karp needed).
-//   calc(s, t)              max flow. Ends on a FAILED bfs, so the level array IS the min cut.
-//   calc(s, t, lim)         stops once the flow reaches lim (returns min(maxflow, lim)).
-//                           inCut() is INVALID after a limited call: that bfs SUCCEEDED.
-//   calc(s, t, lim, true)   capacity scaling: 11.5 s -> 5 ms on adversarial wide-chain graphs,
-//                           2-10x slower on dense/random ones (measured, see README.md).
-//   flow(id)                net flow through the forward arc (oc - residual): in [0, cap] for a
-//                           directed edge (rc = 0), in [-rc, cap] for an undirected one.
-//   inCut(v)                v is on the source side of the min cut, after a full calc().
-//   reset()                 zero all flows, keep the graph (Gomory-Hu: V-1 runs on one object).
-// Capacities are long long throughout (an answer above 2^31 is normal: 999 * 1e9 on CSES 1694);
-// negative caps, s/t out of range and c + rc > LLONG_MAX are caller bugs (debug assert), s == t
-// returns 0. A true maxflow above LLONG_MAX saturates at LLONG_MAX instead of wrapping.
-// calc() CONSUMES the graph: on a solved object a second calc returns the extra flow, not the flow
-// (0 for the same pair) — call reset() before a different (s, t) or the same query again.
-// The dfs recursion holds one augmenting path, so the stack needs V frames: measured 104 553 frames
-// on an 8 MB stack at -O2 (87 128 at -O1, 74 679 at -O0), i.e. V <= 1e5 at -O2 locally and any V on a
-// judge (Codeforces 256 MB, AtCoder 1 GB, Kattis/DOMjudge unlimited).
+//min vertex cover for bipartite = !incut(L) ∪ incut(R)
+//max antichain = nodes not in the vertex cover of the splitted graph
 
 #include "macros.hpp"
 

@@ -1,5 +1,4 @@
 #pragma once
-// poly_extra.hpp — the operations a contest template rarely needs. Everything here builds on poly.hpp.
 #include "poly.hpp"
 
 template<int P> pair<poly<P>, poly<P>> poly_divmod(const vector<mint<P>> &a0, const vector<mint<P>> &b0){

@@ -1,6 +1,4 @@
 #pragma once
-// poly3_extra.hpp — the rarely needed operations, for a modulus that is not NTT-friendly.
-// Everything here builds on poly3.hpp:  p_divmod(a, b, m)  p_sqrt(a, n, m)  bostan_mori(p, q, k, m)
 #include "poly3.hpp"
 
 inline pair<vector<int>, vector<int>> p_divmod(const vector<int> &a0, const vector<int> &b0, int m){

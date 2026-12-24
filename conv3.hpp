@@ -1,17 +1,4 @@
 #pragma once
-// conv3.hpp — convolution when the modulus is NOT friendly, plus exact integer convolution.
-//   conv_arb(a, b, mod): any prime mod (1e9+7, 1e9+9, a modulus read from input, ...). Runs three
-//     NTTs under 998244353, 167772161, 469762049 and rebuilds each coefficient with CRT.
-//     Needs   |coefficient| < 3.9e25 (the CRT modulus / 2: with inputs in [-1e9, 1e9] that is
-//     min(|a|,|b|) up to ~10^7) and   |a| + |b| - 1 <= 2^23.
-//     Negative coefficients are handled: the CRT residue is mapped back into (-total/2, total/2].
-//   conv_ll(a, b): exact integer convolution, no modulus; every result coefficient must fit in a
-//     long long (9.2e18). Nothing guards that — a bigger coefficient comes back wrapped — so it is
-//     for digit arrays and small coefficients, not for min(n,m) = 1e5 with values near 1e9.
-//     The CRT itself is unique only while |coefficient| < total()/2 ~ 3.9e25, far past that bound.
-//   e.g.  auto c = conv_arb(a, b, 1000000007);      // a, b are vector<int>
-//         auto d = conv_ll(x, y);                   // x, y are vector<long long>
-// Three times the work of conv(): only pay for it when the modulus forces you to.
 #ifndef CONV_CORE_LOADED
 #include "conv.hpp"
 #endif

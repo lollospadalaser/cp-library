@@ -1,5 +1,5 @@
 #pragma once
-// NTT convolution modulo a friendly prime: 998244353, 167772161, 469762049, 754974721, 1004535809.
+// 998244353, 167772161, 469762049, 754974721, 1004535809
 #include "mint.hpp"
 #include "macros.hpp"
 using namespace std;

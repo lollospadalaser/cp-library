@@ -2,8 +2,6 @@
 #include "mint.hpp"
 #include "macros.hpp"
 
-// Random-base DOUBLE polynomial hash: two prime moduli carried in one value, so == is one compare.
-// The base is drawn once per process: values are comparable within a run, never across runs.
 template <int P, int Q> struct hpair {
 	mint<P> a;
 	mint<Q> b;

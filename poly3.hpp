@@ -1,10 +1,4 @@
 #pragma once
-// poly3.hpp — polynomials modulo a prime that is NOT NTT-friendly (1e9+7, a modulus read from the
-// input, ...).  Every product is conv_arb: three NTTs + CRT, so ~3-4x the cost of poly.hpp.
-// The core is +, -, *, scalar *, deriv, integ, eval, modxk, trim; inv and pow are marked optional.
-//   poly3 a({1, 2, 3}, 1000000007);  a.inv(n)  a.pow(k, n)
-// All operations stay in [0, m); mixing two objects with different m is a caller bug, and every
-// integ needs n < m (every coefficient index must be invertible); it aborts otherwise.
 #include "conv3.hpp"
 #include "macros.hpp"
 

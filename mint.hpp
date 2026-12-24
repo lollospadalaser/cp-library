@@ -1,9 +1,4 @@
 #pragma once
-// mint.hpp — contest edition. Every + - * / is taken modulo P, so you never write % P and never overflow.
-//   mint<P>: P is a compile-time constant, default 1e9 + 7 — you pick it where you write the code.
-//   e.g.  mint<> a = 5, b = 3; a = a * b / (a + b);      using Z = mint<998244353>;
-//         cin >> a;  cout << a;
-// Everything else: see README.md. Members marked "optional" can be deleted if unused.
 #include "macros.hpp"
 
 template <int P = 1000000007>

@@ -1,15 +1,9 @@
 #pragma once
-// lazyseg<info, tag> — one flat 2*size layout, no recursion, storage 2*size with size = smallest
-// power of two >= n (the classic recursive tree needs 4n). All ranges are 0-based half-open [l, r).
-// Same skeleton as seg.hpp on purpose: same members, same ctors, same method order (set, get, prod,
-// all_prod, max_right, min_left). The delta is six helpers and the two apply() overloads at the end,
-// so writing this after segtree is "the structure you already know plus those".
 // Define tag:  static tag id();  static tag compose(const tag& f, const tag& g);   // f∘g: apply g first
 // Define info: static info e();  info operator+(const info& o) const;
 //              static info map(const tag& f, const info& x, int l, int r);  // [l, r) like everything else; len = r - l
 //   id() = do-nothing tag;  compose = combine two pending tags;  e() = empty-range summary;
 //   map = how a pending tag changes a node's summary. Everything else: see README.md.
-// Members marked "optional" can be deleted if unused.
 #include "macros.hpp"
 
 template<class info, class tag>
