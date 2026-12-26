@@ -24,6 +24,8 @@ deleted without touching the rest.
 | `euler.hpp` | — | `euler`: Eulerian circuit/trail as edge ids, directed or undirected, `reset()` — 39 code lines, 677 chars |
 | `dsu.hpp` | — | `dsu`: disjoint set union, union by size + path compression — 20 lines |
 | `tern.hpp` | — | `tern(l, r, f)`: integer ternary search, argmin of a convex `f` on `[l, r]` |
+| `spar.hpp` | — | `spar<T>`: static range-min sparse table, O(n log n) build, O(1) `prod(l, r)` on `[l, r)` — 19 lines, 383 chars |
+| `lca.hpp` | — | `lca(g, r)`: Euler-tour + sparse-table LCA, O(n log n) build, O(1) `get(a, b)` |
 | `xor.hpp` | — | `xor_conv` / `wht`: XOR convolution via the Walsh–Hadamard transform |
 | `macros.hpp` | — | shared prelude: `rep`/`reps`/`repp`/`all`/`allr`/`pb`/`fi`/`se`/`nl`/`maxint`/`minint`/`maxll`/`minll`, `ll` and `vi`/`vvi`/`pi`/`vpi`/`vb`/`vc`/`vs` |
 | `conv3.hpp` | — | `conv_arb` / `conv_ll`: any prime via three NTTs + CRT, and exact integers |
@@ -849,6 +851,27 @@ plus at most 3 in the final scan.
 Verified by `tests/stress_tern.cpp` (**161 427 checks** at scale 20): random convex sequences with huge
 values and negative coordinates against a brute-force scan, single point / constant / plateau minima /
 monotone / symbolically-checked `1e12`-wide ranges, and an evaluation-count guard.
+
+## Sparse table and LCA (spar.hpp, lca.hpp)
+
+```cpp
+spar<int> st(a);          // build O(n log n)
+int mn = st.prod(l, r);   // min over [l, r), O(1), l < r
+lca L(g);                 // tree g; root 0 (lca L(g, r) for another root)
+int w = L.get(a, b);      // O(1)
+```
+
+`spar<T>` is min only (all three sparse tables in the solved CSES set are min). `lca` is KACTL's
+Euler-tour time-min trick on top of `spar<int>`, built iteratively — the n = 200 000 path builds in
+2.9 ms, and the recursive KACTL/benq shape is not used. At n = q = 2·10⁵, Euler+`spar` took
+6.4–6.7 ms build and 1.6–1.9 ms for 200 000 queries; binary lifting 5.4–5.8 ms and 28.5–29 ms.
+`spar` build 1.6–2.4 ms, 200 000 queries 0.43–0.57 ms (KACTL RMQ in the same run 1.7–2.0 ms /
+0.44–0.55 ms).
+
+Verified by `tests/stress_spar.cpp` (**3 629 680 checks** at scale 20): random int/long long arrays,
+duplicates, extremes and n = 1 against brute force. `tests/stress_lca.cpp` (**5 967 134 checks** at
+scale 20): random relabeled trees and random roots, all pairs for n ≤ 12, 1-indexed graphs (vertex 0
+unused), n = 1, star, path 200 000; both clean under ASan+UBSan.
 
 ## Max flow (flow.hpp)
 
